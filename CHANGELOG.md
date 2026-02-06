@@ -56,3 +56,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - FFI bindings tested
 - API endpoint validation
 
+### Security Notes
+- **Critical vulnerabilities**: 0 (all resolved)
+- **Dependency warnings**: 3 (acceptable for v0.1.0)
+  - `bincode 1.3.3` - Unmaintained, used in storage serialization. Will be replaced in v0.2.0 with file format version bump. No active exploits known.
+  - `lru 0.12.5` - Unsound (RUSTSEC-2026-0002), transitive dependency via tantivy 0.25.0. Latest tantivy version. Monitoring for upstream fix.
+  - `number_prefix 0.4.0` - Unmaintained, CLI-only dependency. Low risk.
+
+### Known Issues
+- Unmaintained `bincode` dependency for serialization - Planned replacement in v0.2.0
+- Transitive `lru` unsound issue from tantivy - Waiting for upstream fix
+- File format may change before 1.0.0 release
+

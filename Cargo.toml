@@ -30,7 +30,7 @@ zstd = "0.13"
 # Hashing
 blake3 = "1.5"
 # Search
-tantivy = "0.22"
+tantivy = "0.25"
 # Vector search
 hnsw_rs = "0.1"
 # FFI

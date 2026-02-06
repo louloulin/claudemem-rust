@@ -28,4 +28,4 @@ claudemem-store = { path = "../claudemem-store" }
 
 # Additional dependencies for HTTP API
 async-trait = { workspace = true }
-validator = { version = "0.18", features = ["derive"] }
+validator = { version = "0.19", features = ["derive"] }
