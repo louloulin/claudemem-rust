@@ -155,6 +155,14 @@ pub struct ContextConfig {
     #[serde(default = "default_model")]
     pub model: String,
 
+    /// Project name
+    #[serde(default)]
+    pub project: String,
+
+    /// Session ID
+    #[serde(default)]
+    pub session_id: String,
+
     /// Section ordering
     #[serde(default)]
     pub section_order: SectionOrder,
@@ -193,6 +201,8 @@ impl Default for ContextConfig {
             format: ContextFormat::default(),
             token_budget: default_token_budget(),
             model: default_model(),
+            project: String::new(),
+            session_id: String::new(),
             section_order: SectionOrder::default(),
             custom_section_order: None,
             timeline: TimelineConfig::default(),
@@ -409,10 +419,6 @@ fn merge_configs(base: ContextConfig, override_config: ContextConfig) -> Context
             merged
         },
     }
-}
-
-fn default_token_budget() -> usize {
-    32_000
 }
 
 // Add dirs crate for home directory detection

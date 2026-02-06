@@ -84,12 +84,6 @@ impl HeaderSection {
             output.push_str(": ");
             output.push_str(std::env::consts::ARCH);
             output.push('\n');
-
-            // Rust version (compile time)
-            output.push_str(&ctx.formatter.format_label("Rust"));
-            output.push_str(": ");
-            output.push_str(env!("RUSTC_VERSION"));
-            output.push('\n');
         }
 
         // Separator

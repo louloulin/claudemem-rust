@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "claudemem-core",
+    "claudemem-context",
     "claudemem-store",
     "claudemem-hats",
     "claudemem-api",
@@ -51,3 +52,24 @@ async-trait = "0.1"
 tower-http = { version = "0.5", features = ["cors", "trace"] }
 # Benchmarking
 criterion = "0.5"
+
+# Tokenization for context builder
+tiktoken-rs = "0.6"
+
+# Text wrapping
+textwrap = "0.16"
+
+# ANSI colors
+ansi_term = "0.12"
+
+# YAML parsing
+serde_yaml = "0.9"
+
+# TOML parsing
+toml = "0.8"
+
+# Directory detection
+dirs = "5.0"
+
+# Regex
+regex = "1.11"
