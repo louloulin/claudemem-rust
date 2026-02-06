@@ -653,3 +653,245 @@ Based on TimelineQuery trait in claudemem-core/src/storage/traits.rs:
 
 Starting implementation...
 
+
+## Iteration 2026-02-06T21:00: Timeline Queries Implementation Complete
+
+### Task Completed
+✅ task-1770380550-28e8 - Implement timeline queries - COMPLETE
+
+### Implementation Summary
+
+Created Timeline Query Engine with:
+
+Core Components:
+- Timeline - Query engine combining observations and sessions
+- SessionStats - Statistics for session timelines
+
+Implemented Methods:
+1. get_session_observations - Get observations for a session in chronological order
+2. get_session_observations_range - Time-range filtered observations for a session
+3. get_recent_observations - Paginated recent observations across all sessions
+4. get_observations_range - Global time-range queries with pagination
+5. get_session_stats - Session statistics (count, start/end times)
+
+Key Features:
+- Chronological ordering (oldest first for sessions, newest first for global)
+- Pagination support (limit/offset)
+- Time-range filtering
+- Session-scoped and global queries
+- Efficient in-memory querying using existing store indexes
+- Lifetime-based references (no Arc/Mutex needed)
+
+Test Coverage:
+- 8 tests, all passing
+- Tests cover: session queries, limits, time ranges, pagination, empty sessions, statistics
+
+### Technical Details
+
+Architecture Decisions:
+- Used lifetime parameters for zero-copy reference access
+- Leveraged existing ObservationsStore methods for efficiency
+- In-memory implementation (will be replaced with .cmem data segment storage later)
+- Maintained compatibility with TypeScript timeline query patterns
+
+Files Created:
+- claudemem-store/src/timeline.rs (497 lines, 8 tests)
+
+Files Modified:
+- claudemem-store/src/lib.rs - Exported Timeline and SessionStats
+
+Test Results:
+- All workspace tests passing (81+ tests total)
+- Timeline module: 8/8 tests passing
+- Integration verified with existing stores
+
+### Next Steps
+All P2 storage store tasks are now complete. The storage layer is ready for:
+- Integration with MemStore for persistent .cmem file storage
+- FFI layer implementation for Node.js bindings
+- REST API implementation
+
+Task complete! ✅
+
+---
+
+## Iteration 2026-02-06T21:15: Comprehensive Analysis and Next Steps
+
+### Current State Assessment
+
+**Completed Work (from scratchpad and git log)**:
+1. ✅ Storage traits and abstractions (ObservationStore, SessionStore, SummaryStore, TimelineQuery, SearchBackend)
+2. ✅ Migration system with version tracking and rollback support
+3. ✅ Hat system with 5 core hats (ObservationCapture, Compression, Storage, Retrieval, Injection)
+4. ✅ Storage stores implementations (observations, sessions, summaries) - 19 tests passing
+5. ✅ Timeline query engine - 8 tests passing
+6. ✅ Context building system (claudemem-context) - 30 tests passing
+7. ✅ FFI bridge (claudemem-ffi) with napi-rs
+8. ✅ HTTP API (claudemem-api) with Axum
+9. ✅ CLI tool (claudemem-cli) with import/export
+
+**Recent Commits**:
+- `2a11cb2`: Store implementation (observations, sessions, summaries, timeline)
+- `d94c5db`: Observation storage module
+- `5fec9cc`: Storage abstraction layer and migrations
+- `e69de22`: CLI adapter and hooks manager
+- `299c71d`: Context building lifecycle hooks
+- `c649164`: Context building system
+
+### Analysis of TypeScript Claude-Mem Codebase
+
+**Key Directories**:
+- `services/` - Core business logic (16 subdirectories)
+- `shared/` - Shared utilities and types (11 subdirectories)
+- `cli/` - CLI implementation
+- `sdk/` - SDK for external usage
+- `hooks/` - Hook system
+- `servers/` - Server implementations
+- `ui/` - UI components (14 subdirectories)
+
+**Services to Analyze**:
+```bash
+../claude-mem/src/services/
+├── worker/       # Session management, observation processing
+├── injection/    # Context injection
+├── compression/  # Observation compression/summarization
+├── retrieval/    # Search and retrieval
+├── storage/      # Data persistence (observations, sessions, summaries)
+├── chroma/       # Vector database sync
+├── hooks/        # Hook lifecycle
+└── analytics/    # Usage analytics
+```
+
+### Missing Features in Rust Implementation
+
+Based on comparison with TypeScript codebase:
+
+**Priority 1 - Core Functionality**:
+1. ❌ **CLI tool commands** - Not all commands ported from TypeScript
+   - `claude-mem start` - Start daemon
+   - `claude-mem stop` - Stop daemon
+   - `claude-mem status` - Check daemon status
+   - `claude-mem search` - Search memories
+   - `claude-mem inject` - Inject context
+   - `claude-mem timeline` - View timeline
+   - `claude-mem session` - Session management
+
+2. ❌ **Daemon process management** - Background daemon lifecycle
+   - Process spawning and monitoring
+   - PID file management
+   - Graceful shutdown
+   - Health checks
+
+3. ❌ **Hook execution engine** - Full implementation
+   - Hook loading from .claude-md files
+   - Pre/post observation hooks
+   - Context building hooks
+   - Error handling and recovery
+
+**Priority 2 - Advanced Features**:
+4. ❌ **Advanced search filters** - Beyond basic text/vector search
+   - Filter by type, project, tags, metadata
+   - Date range queries
+   - Pagination and sorting
+   - Faceted search
+
+5. ❌ **Session management UI** - Enhanced session operations
+   - Active session listing
+   - Session status tracking
+   - Worker port management
+   - Session merging/splitting
+
+6. ❌ **Analytics and metrics** - Usage tracking
+   - Observation counts
+   - Storage usage
+   - Performance metrics
+   - Error tracking
+
+**Priority 3 - Integration**:
+7. ❌ **MCP tool integration** - Model Context Protocol
+   - MCP tool implementations
+   - Tool discovery and registration
+   - Tool execution handlers
+
+8. ❌ **Enhanced context formatting** - Beyond basic sections
+   - Rich context with markdown
+   - Syntax highlighting
+   - Collapsible sections
+   - Custom templates
+
+9. ❌ **Import/Export tools** - Data portability
+   - JSON export/import
+   - Migration from TypeScript version
+   - Backup and restore
+
+### Implementation Plan
+
+**Phase 1: Complete CLI Tool** (Week 1)
+- Task: Implement all CLI commands from TypeScript version
+- Deliverables: Fully functional CLI with all commands
+- Tests: Integration tests for CLI commands
+
+**Phase 2: Daemon and Process Management** (Week 1-2)
+- Task: Implement background daemon with lifecycle management
+- Deliverables: Start/stop/status commands, PID files, health checks
+- Tests: Process lifecycle tests
+
+**Phase 3: Enhanced Hook System** (Week 2)
+- Task: Port full hook execution engine from TypeScript
+- Deliverables: Hook loading, execution, error handling
+- Tests: Hook execution tests
+
+**Phase 4: Advanced Search and Queries** (Week 3)
+- Task: Implement advanced filters and search capabilities
+- Deliverables: Faceted search, filters, pagination
+- Tests: Search query tests
+
+**Phase 5: Analytics and Monitoring** (Week 4)
+- Task: Add usage analytics and metrics
+- Deliverables: Metrics collection, reporting
+- Tests: Metrics accuracy tests
+
+### Next Steps for Current Iteration
+
+Based on the objective "全面分析../claude-mem的代码 继续实现更多的功能" (Comprehensively analyze ../claude-mem code and continue implementing more features):
+
+**Option A**: Analyze TypeScript services in detail and create implementation tasks
+**Option B**: Pick a high-priority missing feature and implement it
+**Option C**: Enhance existing features based on TypeScript patterns
+
+**Recommended Action**: Start with **Option A** - Deep analysis of TypeScript services to identify exact feature gaps, then create prioritized task list.
+
+### Analysis Tasks to Complete
+
+1. **Analyze worker service** (`../claude-mem/src/services/worker/`)
+   - SessionManager.ts
+   - Worker.ts
+   - Observation processing flow
+   - Integration points with storage
+
+2. **Analyze injection service** (`../claude-mem/src/services/injection/`)
+   - ContextBuilder implementation
+   - Injection strategies
+   - Template system
+
+3. **Analyze compression service** (`../claude-mem/src/services/compression/`)
+   - Observation compression algorithms
+   - Summary generation
+   - Progressive disclosure
+
+4. **Analyze retrieval service** (`../claude-mem/src/services/retrieval/`)
+   - Search algorithms
+   - Ranking strategies
+   - Hybrid search implementation
+
+5. **Analyze hook system** (`../claude-mem/src/services/hooks/`)
+   - Hook lifecycle
+   - Hook types and phases
+   - Error handling
+
+6. **Create feature comparison matrix** - TypeScript vs Rust
+7. **Generate prioritized task list** based on gaps
+8. **Update PROGRESS.md** with detailed findings
+
+Starting analysis now...
+

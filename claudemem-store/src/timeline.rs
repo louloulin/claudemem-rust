@@ -7,23 +7,22 @@ use crate::sessions::SessionsStore;
 use chrono::{DateTime, Utc};
 use claudemem_core::Observation;
 use claudemem_core::storage::{StorageError};
-use std::sync::Arc;
+use std::collections::HashMap;
 
 /// Timeline query engine
 ///
 /// Combines observations and sessions to provide chronological timeline views
 /// with pagination support.
-#[derive(Clone)]
-pub struct Timeline {
+pub struct Timeline<'a> {
     /// Observations storage backend
-    observations: Arc<ObservationsStore>,
+    observations: &'a ObservationsStore,
     /// Sessions storage backend
-    sessions: Arc<SessionsStore>,
+    sessions: &'a SessionsStore,
 }
 
-impl Timeline {
+impl<'a> Timeline<'a> {
     /// Create a new timeline query engine
-    pub fn new(observations: Arc<ObservationsStore>, sessions: Arc<SessionsStore>) -> Self {
+    pub fn new(observations: &'a ObservationsStore, sessions: &'a SessionsStore) -> Self {
         Self {
             observations,
             sessions,
@@ -134,18 +133,15 @@ impl Timeline {
         limit: Option<usize>,
         offset: Option<usize>,
     ) -> Result<Vec<Observation>, StorageError> {
-        // Get all observations and filter by time range
-        let all_obs: Vec<_> = self.observations.observations.values()
-            .filter(|o| {
-                let timestamp = o.observation.timestamp;
-                timestamp >= start && timestamp <= end
-            })
-            .collect();
+        // Get recent observations and filter by time range
+        let fetch_limit = limit.unwrap_or(1000) + offset.unwrap_or(0);
+        let mut obs = self.observations.get_recent(fetch_limit);
 
-        let mut obs = all_obs;
-        // Sort by timestamp descending
-        obs.sort_by_key(|o| o.created_at_epoch);
-        obs.reverse();
+        // Filter by time range
+        obs.retain(|o| {
+            let timestamp = o.observation.timestamp;
+            timestamp >= start && timestamp <= end
+        });
 
         // Apply offset
         if let Some(n) = offset {
@@ -179,8 +175,7 @@ impl Timeline {
     ) -> Result<SessionStats, StorageError> {
         let count = self
             .observations
-            .count_by_session(session_id)
-            .map_err(|e| StorageError::QueryError(e.to_string()))?;
+            .count_by_session(session_id);
 
         // Get all observations to find time range
         let observations = self.get_session_observations(session_id, None)?;
@@ -217,9 +212,7 @@ mod tests {
     use super::*;
     use crate::observations::ObservationsStore;
     use crate::sessions::SessionsStore;
-    use claudemem_core::{Observation, ObservationId, ObservationType};
-    use std::collections::HashMap;
-    use std::sync::{Arc, Mutex};
+    use claudemem_core::{Observation, ObservationType};
 
     fn create_test_observation(
         id: &str,
@@ -227,11 +220,12 @@ mod tests {
         timestamp: DateTime<Utc>,
     ) -> Observation {
         Observation {
-            id: ObservationId::new(id),
-            observation_type: ObservationType::CodeContext,
-            content: format!("Content for {}", id),
+            id: id.to_string(),
             timestamp,
             session_id: session_id.to_string(),
+            observation_type: ObservationType::ToolUse,
+            content: format!("Content for {}", id),
+            embeddings: None,
             tags: vec![],
             metadata: HashMap::new(),
         }
@@ -239,13 +233,12 @@ mod tests {
 
     #[test]
     fn test_get_session_observations() {
-        let observations = Arc::new(Mutex::new(ObservationsStore::new()));
-        let sessions = Arc::new(Mutex::new(SessionsStore::new()));
-        let timeline = Timeline::new(observations.clone(), sessions.clone());
+        let mut observations = ObservationsStore::new();
+        let mut sessions = SessionsStore::new();
 
         // Create test session
         let session_id = "test-session-1";
-        sessions.lock().unwrap()
+        sessions
             .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
             .unwrap();
 
@@ -255,9 +248,11 @@ mod tests {
         let obs2 = create_test_observation("obs-2", session_id, now - chrono::Duration::seconds(20));
         let obs3 = create_test_observation("obs-3", session_id, now - chrono::Duration::seconds(10));
 
-        observations.lock().unwrap().store(obs1, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.lock().unwrap().store(obs2, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.lock().unwrap().store(obs3, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs1, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs2, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs3, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+
+        let timeline = Timeline::new(&observations, &sessions);
 
         // Get all observations
         let result = timeline.get_session_observations(session_id, None).unwrap();
@@ -269,13 +264,12 @@ mod tests {
 
     #[test]
     fn test_get_session_observations_with_limit() {
-        let observations = Arc::new(Mutex::new(ObservationsStore::new()));
-        let sessions = Arc::new(Mutex::new(SessionsStore::new()));
-        let timeline = Timeline::new(observations.clone(), sessions.clone());
+        let mut observations = ObservationsStore::new();
+        let mut sessions = SessionsStore::new();
 
         // Create test session
         let session_id = "test-session-2";
-        sessions.lock().unwrap()
+        sessions
             .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
             .unwrap();
 
@@ -287,8 +281,10 @@ mod tests {
                 session_id,
                 now - chrono::Duration::seconds(60 - i * 10),
             );
-            observations.lock().unwrap().store(obs, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+            observations.store(obs, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
         }
+
+        let timeline = Timeline::new(&observations, &sessions);
 
         // Get with limit
         let result = timeline
@@ -299,13 +295,12 @@ mod tests {
 
     #[test]
     fn test_get_session_observations_range() {
-        let observations = Arc::new(Mutex::new(ObservationsStore::new()));
-        let sessions = Arc::new(Mutex::new(SessionsStore::new()));
-        let timeline = Timeline::new(observations.clone(), sessions.clone());
+        let mut observations = ObservationsStore::new();
+        let mut sessions = SessionsStore::new();
 
         // Create test session
         let session_id = "test-session-3";
-        sessions.lock().unwrap()
+        sessions
             .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
             .unwrap();
 
@@ -327,9 +322,11 @@ mod tests {
             now - chrono::Duration::seconds(10),
         );
 
-        observations.lock().unwrap().store(obs1, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.lock().unwrap().store(obs2, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.lock().unwrap().store(obs3, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs1, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs2, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs3, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+
+        let timeline = Timeline::new(&observations, &sessions);
 
         // Query time range (should get obs2 and obs3)
         let start = now - chrono::Duration::seconds(25);
@@ -345,15 +342,14 @@ mod tests {
 
     #[test]
     fn test_get_recent_observations() {
-        let observations = Arc::new(Mutex::new(ObservationsStore::new()));
-        let sessions = Arc::new(Mutex::new(SessionsStore::new()));
-        let timeline = Timeline::new(observations.clone(), sessions.clone());
+        let mut observations = ObservationsStore::new();
+        let mut sessions = SessionsStore::new();
 
         // Create multiple sessions
         let session1 = "test-session-4a";
         let session2 = "test-session-4b";
-        sessions.lock().unwrap().create_or_get(session1.to_string(), "test-project".to_string(), "test-prompt".to_string()).unwrap();
-        sessions.lock().unwrap().create_or_get(session2.to_string(), "test-project".to_string(), "test-prompt".to_string()).unwrap();
+        sessions.create_or_get(session1.to_string(), "test-project".to_string(), "test-prompt".to_string()).unwrap();
+        sessions.create_or_get(session2.to_string(), "test-project".to_string(), "test-prompt".to_string()).unwrap();
 
         // Add observations to different sessions
         let now = Utc::now();
@@ -361,9 +357,11 @@ mod tests {
         let obs2 = create_test_observation("obs-2", session2, now - chrono::Duration::seconds(20));
         let obs3 = create_test_observation("obs-3", session1, now - chrono::Duration::seconds(10));
 
-        observations.lock().unwrap().store(obs1, session1.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.lock().unwrap().store(obs2, session2.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.lock().unwrap().store(obs3, session1.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs1, session1.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs2, session2.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs3, session1.to_string(), "test-project".to_string(), None, 0).unwrap();
+
+        let timeline = Timeline::new(&observations, &sessions);
 
         // Get recent observations
         let result = timeline.get_recent_observations(2, 0).unwrap();
@@ -372,13 +370,12 @@ mod tests {
 
     #[test]
     fn test_get_observations_range() {
-        let observations = Arc::new(Mutex::new(ObservationsStore::new()));
-        let sessions = Arc::new(Mutex::new(SessionsStore::new()));
-        let timeline = Timeline::new(observations.clone(), sessions.clone());
+        let mut observations = ObservationsStore::new();
+        let mut sessions = SessionsStore::new();
 
         // Create test session
         let session_id = "test-session-5";
-        sessions.lock().unwrap()
+        sessions
             .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
             .unwrap();
 
@@ -390,8 +387,10 @@ mod tests {
                 session_id,
                 now - chrono::Duration::seconds(60 - i * 10),
             );
-            observations.lock().unwrap().store(obs, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+            observations.store(obs, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
         }
+
+        let timeline = Timeline::new(&observations, &sessions);
 
         // Query time range
         let start = now - chrono::Duration::seconds(55);
@@ -405,13 +404,12 @@ mod tests {
 
     #[test]
     fn test_get_session_stats() {
-        let observations = Arc::new(Mutex::new(ObservationsStore::new()));
-        let sessions = Arc::new(Mutex::new(SessionsStore::new()));
-        let timeline = Timeline::new(observations.clone(), sessions.clone());
+        let mut observations = ObservationsStore::new();
+        let mut sessions = SessionsStore::new();
 
         // Create test session
         let session_id = "test-session-6";
-        sessions.lock().unwrap()
+        sessions
             .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
             .unwrap();
 
@@ -420,8 +418,10 @@ mod tests {
         let obs1 = create_test_observation("obs-1", session_id, now - chrono::Duration::seconds(30));
         let obs2 = create_test_observation("obs-2", session_id, now - chrono::Duration::seconds(20));
 
-        observations.lock().unwrap().store(obs1, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.lock().unwrap().store(obs2, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs1, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations.store(obs2, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+
+        let timeline = Timeline::new(&observations, &sessions);
 
         // Get stats
         let stats = timeline.get_session_stats(session_id).unwrap();
@@ -433,15 +433,16 @@ mod tests {
 
     #[test]
     fn test_empty_session_timeline() {
-        let observations = Arc::new(Mutex::new(ObservationsStore::new()));
-        let sessions = Arc::new(Mutex::new(SessionsStore::new()));
-        let timeline = Timeline::new(observations.clone(), sessions.clone());
+        let observations = ObservationsStore::new();
+        let mut sessions = SessionsStore::new();
 
         // Create empty session
         let session_id = "test-session-7";
-        sessions.lock().unwrap()
+        sessions
             .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
             .unwrap();
+
+        let timeline = Timeline::new(&observations, &sessions);
 
         // Get observations (should be empty)
         let result = timeline
@@ -458,13 +459,12 @@ mod tests {
 
     #[test]
     fn test_pagination_with_offset() {
-        let observations = Arc::new(Mutex::new(ObservationsStore::new()));
-        let sessions = Arc::new(Mutex::new(SessionsStore::new()));
-        let timeline = Timeline::new(observations.clone(), sessions.clone());
+        let mut observations = ObservationsStore::new();
+        let mut sessions = SessionsStore::new();
 
         // Create test session
         let session_id = "test-session-8";
-        sessions.lock().unwrap()
+        sessions
             .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
             .unwrap();
 
@@ -476,8 +476,10 @@ mod tests {
                 session_id,
                 now - chrono::Duration::seconds(100 - i * 10),
             );
-            observations.lock().unwrap().store(obs, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+            observations.store(obs, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
         }
+
+        let timeline = Timeline::new(&observations, &sessions);
 
         // Get first page
         let page1 = timeline.get_recent_observations(5, 0).unwrap();
