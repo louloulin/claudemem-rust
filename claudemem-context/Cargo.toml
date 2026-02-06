@@ -1,0 +1,62 @@
+[package]
+name = "claudemem-context"
+version = "0.1.0"
+edition = "2021"
+authors = ["Claude-Mem Team"]
+description = "Context Building System for claude-mem"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/yourusername/claudemem"
+
+[dependencies]
+# Core dependencies
+claudemem-core = { path = "../claudemem-core" }
+
+# Async runtime
+tokio = { workspace = true }
+
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+# Error handling
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+
+# Logging
+tracing = { workspace = true }
+
+# Time
+chrono = { workspace = true }
+
+# Tokenization (for TokenCalculator)
+tiktoken-rs = "0.6"
+
+# Text wrapping (for formatters)
+textwrap = "0.16"
+
+# ANSI colors (for color formatter)
+ansi_term = "0.12"
+
+# Config loading
+config = { workspace = true }
+
+# Regex for pattern matching
+regex = "1.11"
+
+# Directory detection
+dirs = "5.0"
+
+# TOML parsing (for config files)
+toml = "0.8"
+
+# YAML parsing
+serde_yaml = "0.9"
+
+[dev-dependencies]
+tokio-test = "0.4"
+tempfile = { workspace = true }
+criterion = { workspace = true }
+
+[[bench]]
+name = "context_builder_bench"
+harness = false
