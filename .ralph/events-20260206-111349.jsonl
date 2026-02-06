@@ -14,3 +14,5 @@
 {"payload":"Implementing migrations system for .cmem file format with version tracking and rollback support - task-1770380523-f933","topic":"storage.start","ts":"2026-02-06T12:31:26.841573+00:00"}
 {"payload":"Implement migrations system for .cmem file format with version tracking and rollback support - task-1770380523-f933","topic":"storage.start","ts":"2026-02-06T12:32:14.566174+00:00"}
 {"payload":"Implemented migrations system for .cmem file format with version tracking, rollback support, and MigrationRegistry. All 206 tests passing. Ready to implement storage backends.","topic":"storage.ready","ts":"2026-02-06T12:38:06.626463+00:00"}
+{"payload":"HatRegistry: O(1) prefix lookups, EventBus: topic routing with wildcards, Hats: 5 claude-mem hats implemented, Tests: 19 passing","topic":"hats.ready","ts":"2026-02-06T12:43:14.630941+00:00"}
+{"payload":"Implementing observations store with queries, filtering, and session-scoped retrieval","topic":"observations.start","ts":"2026-02-06T12:45:23.384391+00:00"}

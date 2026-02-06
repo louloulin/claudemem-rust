@@ -14,6 +14,7 @@ pub mod frame;
 pub mod search;
 pub mod store;
 pub mod migration;
+pub mod observations;
 
 pub use header::{FileHeader, HEADER_SIZE};
 pub use wal::Wal;
@@ -21,3 +22,4 @@ pub use frame::Frame;
 pub use search::{SearchEngine, SearchResult, SearchResultType};
 pub use store::MemStore;
 pub use migration::MigrationEngine;
+pub use observations::{ObservationsStore, ObservationFilter, QueryOptions, StoredObservation};
