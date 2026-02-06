@@ -246,7 +246,7 @@ impl ContextSection for TimelineSection {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::formatters::FormatterType;
+    use crate::formatters::{FormatterType, ContextFormatter};
 
     fn create_test_formatter() -> Box<dyn ContextFormatter> {
         FormatterType::Plain.create_formatter()

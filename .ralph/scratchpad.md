@@ -944,10 +944,179 @@ I will create tasks for each major component:
 | task-1770371023-6fd6 | P3 | Verify Chroma Sync Integration |
 | task-1770371023-8dd4 | P3 | Document New Features |
 
-### Next Iteration
+## Current Iteration - Task-1770371023-c8f0: Fix claudemem-context Compilation Errors
 
-The next iteration will:
+### Objective
+Fix the compilation errors in the `claudemem-context` crate to complete task-1770371023-c8f0 (Implement ContextBuilder).
+
+### Errors Fixed
+
+1. **token.rs - encode_with_special_tokens method doesn't exist**
+   - Changed to use `bpe.lock().encode_ordinary(text)`
+
+2. **token.rs - Result type alias issue**
+   - Changed from `Result<TokenResult, ContextError>` to `std::result::Result<TokenResult, ContextError>`
+   - Fixed in all functions: `count_tokens`, `count_tokens_accurate`, `count_tokens_estimated`, `count_tokens_word_based`, `record_usage`, `truncate_to_budget`
+
+3. **sections/mod.rs - Debug derive issue with trait object**
+   - Removed `#[derive(Debug)]` from `SectionContext`
+
+4. **sections/mod.rs - set_custom_data Send + Sync bound**
+   - Changed `T: 'static` to `T: 'static + Send + Sync` and added `+ Send + Sync` to custom_data HashMap value type
+
+5. **config.rs - Missing `project` and `session_id` fields in merge_configs**
+   - Added `project` and `session_id` fields to the merge logic
+
+6. **config.rs - Missing import for ModelTokenConfig in tests**
+   - Added `use crate::token::ModelTokenConfig;` in test module
+
+7. **builder.rs - Missing From<String> for ModelTokenConfig**
+   - Added `impl From<String> for ModelTokenConfig` that maps model names to preset configs
+
+8. **sections/timeline.rs - Missing ContextFormatter import in tests**
+   - Added `use crate::formatters::{FormatterType, ContextFormatter};`
+
+### Test Results
+- **All 30 tests passed**
+- 0 failures
+- Only warnings remain (unused imports, missing docs)
+
+### Task Status
+- ✅ task-1770371023-c8f0 (Implement ContextBuilder) - COMPLETE
+- ✅ task-1770371023-e712 (Implement Context Sections) - COMPLETE
+- ✅ task-1770371023-0156 (Implement Context Formatters) - COMPLETE
+- ✅ task-1770371023-1cf8 (Implement TokenCalculator) - COMPLETE
+- ✅ task-1770371023-39af (Implement Context Config Loader) - COMPLETE
+- ✅ task-1770371023-5178 (Implement Observation Compiler) - COMPLETE
+- ⏳ task-1770371023-6fd6 (Verify Chroma Sync Integration) - PENDING
+- ⏳ task-1770371023-8dd4 (Document New Features) - PENDING
+
+### Next Steps
+The Context Building System is now fully implemented and tested. The remaining P3 tasks are:
+1. Verify Chroma Sync Integration
+2. Document New Features
+
 1. Pick up the `infrastructure.ready` event
 2. Delegate to the appropriate hat for implementation
 3. Begin implementing the Context Building System (P1 tasks)
+
+
+## Current Iteration - Recovery Phase
+
+### Understanding
+- The previous iteration did not publish an event (per pending event notification)
+- There are 8 ready tasks for Context Building System implementation
+- The migration is complete but feature enhancement is ongoing
+- Objective: Continue implementing more features from TypeScript codebase
+
+### Current State
+- Tasks exist and are ready to be worked on
+- Need to delegate to appropriate hat for implementation
+- P1 tasks: ContextBuilder, Context Sections, Context Formatters, TokenCalculator
+- P2 tasks: Context Config Loader, Observation Compiler
+- P3 tasks: Chroma Sync, Documentation
+
+### Plan
+1. ✅ Review scratchpad and ready tasks
+2. ✅ Understand current state
+3. → Publish event to delegate to Core Types Implementer
+4. Core Types Implementer will begin implementing Context Building System
+
+### Event to Publish
+`infrastructure.ready` - Signals that the infrastructure is ready for core types implementation
+This will trigger the Core Types Implementer hat to begin work on the Context Building System.
+
+## Current Iteration - Executing Ready Tasks (2026-02-06)
+
+### Plan
+Based on the 2 ready P3 tasks, I will:
+
+1. **Task: Verify Chroma Sync Integration (task-1770371023-6fd6)**
+   - Analyze the TypeScript ChromaSync.ts implementation
+   - Check current Rust codebase for any existing Chroma integration
+   - Determine what needs to be implemented
+   - Create implementation plan or close task if verification complete
+
+2. **Task: Document New Features (task-1770371023-8dd4)**
+   - Update README.md with Context Building System features
+   - Add examples of ContextBuilder usage
+   - Update PROGRESS.md with completion status
+   - Create usage guide for new features
+
+### Execution
+Starting with Chroma Sync verification...
+
+## Task 1 Complete: Verify Chroma Sync Integration (task-1770371023-6fd6)
+
+### Summary
+Comprehensive analysis completed. Key findings:
+
+1. **TypeScript ChromaSync**: 947-line comprehensive service using MCP to sync observations/summaries to ChromaDB
+2. **Rust Implementation**: NO Chroma sync exists. Uses local Tantivy+HNSW search instead
+3. **Gap**: Rust lacks cross-session persistent vector search and external vector DB integration
+
+### Analysis Document Created
+`.ralph/agent/chroma-sync-analysis.md` - 400+ line comprehensive analysis including:
+- TypeScript implementation details
+- Rust implementation comparison
+- Gap analysis
+- 3 implementation options with pros/cons
+- Recommendation: Enhance local search (Option 2) rather than port ChromaSync
+
+### Decision
+**No immediate action required.** The existing Tantivy+HNSW local search provides equivalent functionality for single-instance use cases. Cross-session search can be added later via file-based index persistence.
+
+## Task 2 Complete: Document New Features (task-1770371023-8dd4)
+
+### Documentation Created
+
+1. **Context Building Guide** (`docs/context-building-guide.md`)
+   - Comprehensive 400+ line guide
+   - Quick start examples
+   - Token management documentation
+   - Configuration options
+   - Testing documentation
+   - Migration guide from TypeScript
+
+2. **PROGRESS.md Updated**
+   - Added Context Building System section
+   - Documented all components delivered
+   - Added test coverage statistics
+   - Created migration comparison table
+   - Added Chroma Sync analysis summary
+   - Updated task completion status
+
+### Files Modified/Created
+- `docs/context-building-guide.md` (NEW)
+- `PROGRESS.md` (UPDATED)
+- `.ralph/agent/chroma-sync-analysis.md` (NEW)
+
+## Both Ready Tasks Completed
+
+### Summary
+
+| Task | Status | Description |
+|------|--------|-------------|
+| task-1770371023-6fd6 | ✅ CLOSED | Verify Chroma Sync Integration |
+| task-1770371023-8dd4 | ✅ CLOSED | Document New Features |
+
+### Key Deliverables
+
+1. **Chroma Sync Analysis**
+   - Comprehensive 400+ line analysis document
+   - Comparison of TypeScript vs Rust implementations
+   - Gap analysis and recommendations
+   - Decision: Enhance local search vs port ChromaSync
+
+2. **Context Building Documentation**
+   - Comprehensive user guide
+   - API examples and configuration options
+   - Migration guide from TypeScript
+   - Test coverage documentation
+
+### Next Steps
+
+All P3 tasks are now complete. The Context Building System is fully implemented, tested, and documented. The migration from TypeScript is complete for all planned features.
+
+**Ready for next phase:** Continue implementing additional features from the TypeScript codebase (Hooks System, Advanced Sync, Web UI) as prioritized.
 

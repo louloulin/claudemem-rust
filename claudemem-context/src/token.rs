@@ -6,7 +6,7 @@
 
 use crate::error::{ContextError, Result};
 use serde::{Deserialize, Serialize};
-use tiktoken_rs::{get_bpe_from_model, o200k_base_singleton, p50k_base_singleton, r50k_base_singleton};
+use tiktoken_rs::{o200k_base_singleton, p50k_base_singleton, r50k_base_singleton};
 
 /// Token counting strategy
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,6 +72,19 @@ impl ModelTokenConfig {
     /// Get the effective input budget
     pub fn input_budget(&self) -> usize {
         self.max_context.saturating_sub(self.output_reserve)
+    }
+}
+
+impl From<String> for ModelTokenConfig {
+    fn from(model: String) -> Self {
+        if model.contains("gpt-4-turbo") || model.contains("gpt-4-1106") {
+            Self::gpt4_turbo()
+        } else if model.contains("gpt-4") {
+            Self::gpt4()
+        } else {
+            // Default to GPT-4 Turbo for unknown models
+            Self::gpt4_turbo()
+        }
     }
 }
 
@@ -199,7 +212,7 @@ impl TokenCalculator {
     }
 
     /// Count tokens in text
-    pub fn count_tokens(&self, text: &str) -> Result<TokenResult, ContextError> {
+    pub fn count_tokens(&self, text: &str) -> std::result::Result<TokenResult, ContextError> {
         match self.strategy {
             TokenStrategy::Accurate => self.count_tokens_accurate(text),
             TokenStrategy::Estimated => self.count_tokens_estimated(text),
@@ -208,7 +221,7 @@ impl TokenCalculator {
     }
 
     /// Count tokens accurately using tiktoken-rs
-    fn count_tokens_accurate(&self, text: &str) -> Result<TokenResult, ContextError> {
+    fn count_tokens_accurate(&self, text: &str) -> std::result::Result<TokenResult, ContextError> {
         // Use o200k_base for GPT-4o models, cl100k_base for GPT-4/GPT-3.5
         let bpe = if self.model_config.model.contains("gpt-4o") || self.model_config.model.contains("o1") {
             o200k_base_singleton()
@@ -224,7 +237,7 @@ impl TokenCalculator {
             p50k_base_singleton()
         };
 
-        let tokens = bpe.encode_with_special_tokens(text);
+        let tokens = bpe.lock().encode_ordinary(text);
 
         Ok(TokenResult::new(
             tokens.len(),
@@ -234,7 +247,7 @@ impl TokenCalculator {
     }
 
     /// Estimate tokens based on character count (approx 4 chars per token)
-    fn count_tokens_estimated(&self, text: &str) -> Result<TokenResult, ContextError> {
+    fn count_tokens_estimated(&self, text: &str) -> std::result::Result<TokenResult, ContextError> {
         // GPT models average ~4 characters per token
         const CHARS_PER_TOKEN: f64 = 4.0;
         let estimated_tokens = (text.len() as f64 / CHARS_PER_TOKEN).ceil() as usize;
@@ -247,7 +260,7 @@ impl TokenCalculator {
     }
 
     /// Count tokens based on word count (approx 0.75 tokens per word)
-    fn count_tokens_word_based(&self, text: &str) -> Result<TokenResult, ContextError> {
+    fn count_tokens_word_based(&self, text: &str) -> std::result::Result<TokenResult, ContextError> {
         // GPT models average ~0.75 tokens per word
         const TOKENS_PER_WORD: f64 = 0.75;
         let word_count = text.split_whitespace().count();
@@ -261,7 +274,7 @@ impl TokenCalculator {
     }
 
     /// Record token usage
-    pub fn record_usage(&mut self, tokens: usize) -> Result<(), ContextError> {
+    pub fn record_usage(&mut self, tokens: usize) -> std::result::Result<(), ContextError> {
         self.tokens_used = self.tokens_used.saturating_add(tokens);
 
         if self.strict && self.is_budget_exceeded() {
@@ -275,10 +288,11 @@ impl TokenCalculator {
     }
 
     /// Truncate text to fit within remaining budget
-    pub fn truncate_to_budget(&self,
+    pub fn truncate_to_budget(
+        &self,
         text: &str,
         reserve_tokens: usize,
-    ) -> Result<String, ContextError> {
+    ) -> std::result::Result<String, ContextError> {
         let available = self.tokens_remaining().saturating_sub(reserve_tokens);
 
         if available == 0 {

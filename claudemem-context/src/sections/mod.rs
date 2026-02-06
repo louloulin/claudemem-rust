@@ -15,7 +15,6 @@ pub trait ContextSection: Send + Sync {
 }
 
 /// Context passed to sections during building
-#[derive(Debug)]
 pub struct SectionContext {
     pub project: String,
     pub session_id: String,
@@ -23,7 +22,7 @@ pub struct SectionContext {
     pub token_budget: usize,
     pub token_calculator: TokenCalculator,
     pub formatter: Box<dyn ContextFormatter>,
-    custom_data: HashMap<String, Box<dyn std::any::Any>>,
+    custom_data: HashMap<String, Box<dyn std::any::Any + Send + Sync>>,
 }
 
 impl SectionContext {
@@ -46,7 +45,7 @@ impl SectionContext {
         }
     }
 
-    pub fn set_custom_data<T: 'static>(&mut self, key: impl Into<String>, value: T) {
+    pub fn set_custom_data<T: 'static + Send + Sync>(&mut self, key: impl Into<String>, value: T) {
         self.custom_data.insert(key.into(), Box::new(value));
     }
 

@@ -9,6 +9,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+// Add dirs crate for home directory detection
+use dirs;
+
 /// Default configuration file names
 pub const CONFIG_FILE_NAMES: &[&str] = &[
     ".claudemem.toml",
@@ -408,6 +411,16 @@ fn merge_configs(base: ContextConfig, override_config: ContextConfig) -> Context
         } else {
             base.model
         },
+        project: if !override_config.project.is_empty() {
+            override_config.project
+        } else {
+            base.project
+        },
+        session_id: if !override_config.session_id.is_empty() {
+            override_config.session_id
+        } else {
+            base.session_id
+        },
         section_order: override_config.section_order,
         custom_section_order: override_config.custom_section_order.or(base.custom_section_order),
         timeline: override_config.timeline,
@@ -421,12 +434,10 @@ fn merge_configs(base: ContextConfig, override_config: ContextConfig) -> Context
     }
 }
 
-// Add dirs crate for home directory detection
-use dirs;
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::token::ModelTokenConfig;
 
     #[test]
     fn test_config_defaults() {
