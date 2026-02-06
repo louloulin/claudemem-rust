@@ -8,9 +8,18 @@ pub mod summary;
 pub mod session;
 pub mod memory;
 pub mod event;
+pub mod hooks;
+pub mod adapters;
+pub mod handlers;
 
 pub use observation::{Observation, ObservationType, ObservationId};
 pub use summary::{Summary, SummaryId};
 pub use session::{Session, SessionId};
 pub use memory::{Memory, MemoryType};
 pub use event::{Event, EventBus, Topic};
+pub use hooks::{Hook, HookContext, HookError, HookRegistry, HookResponse, HookType, Result};
+pub use adapters::{Adapter, AdapterError, AdapterResult, ClaudeCodeAdapter, CursorAdapter, RawInputAdapter};
+pub use handlers::{
+    Handler, HandlerError, HandlerOutput, HandlerResult,
+    UserMessageHandler, ContextBuilderHandler, SummarizeHandler, SessionInitHandler
+};

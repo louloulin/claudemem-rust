@@ -13,3 +13,7 @@ tracing = { workspace = true }
 chrono = { workspace = true }
 uuid = { workspace = true }
 tokio = { workspace = true }
+# TOML parsing
+toml = { workspace = true }
+# Tempfile for tests
+tempfile = { workspace = true }

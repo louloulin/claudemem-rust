@@ -1,0 +1,1 @@
+{"payload":"tests: 8/8 passed, coverage: complete, handlers: UserMessageHandler+ContextBuilderHandler+SummarizeHandler+SessionInitHandler, features: trait_design+hook_integration+event_publishing+adapter_integration, next: transcript_parser","topic":"cli_handlers.ready","ts":"2026-02-06T12:05:50.198448+00:00"}

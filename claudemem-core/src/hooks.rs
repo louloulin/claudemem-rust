@@ -5,6 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
 use thiserror::Error;
 
 /// Error type for hook operations
@@ -374,6 +376,231 @@ pub struct HooksExecutionSummary {
 
     /// Total execution time in milliseconds
     pub total_time_ms: u64,
+}
+
+/// Hook configuration - deserializable from config files
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HookConfig {
+    /// Unique hook identifier
+    pub id: String,
+
+    /// Hook type
+    #[serde(rename = "type")]
+    pub hook_type: HookType,
+
+    /// Hook name
+    pub name: String,
+
+    /// Hook description
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+
+    /// Hook priority (higher = executed earlier)
+    #[serde(default = "default_priority")]
+    pub priority: i32,
+
+    /// Whether this hook is enabled
+    #[serde(default = "default_enabled")]
+    pub enabled: bool,
+}
+
+fn default_priority() -> i32 {
+    0
+}
+
+fn default_enabled() -> bool {
+    true
+}
+
+/// Hooks configuration file format
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HooksConfigFile {
+    /// List of hook configurations
+    pub hooks: Vec<HookConfig>,
+}
+
+/// Hook configuration manager - loads hooks from config files
+pub struct HookConfigurationManager;
+
+impl HookConfigurationManager {
+    /// Creates a new hook configuration manager
+    pub fn new() -> Self {
+        Self
+    }
+
+    /// Loads hooks from a TOML file
+    pub fn load_from_file<P: AsRef<Path>>(path: P) -> Result<HooksConfigFile> {
+        let path = path.as_ref();
+        let content = fs::read_to_string(path).map_err(|e| {
+            HookError::InvalidConfiguration(format!("Failed to read file {}: {}", path.display(), e))
+        })?;
+
+        // Parse TOML
+        let config: HooksConfigFile = toml::from_str(&content).map_err(|e| {
+            HookError::InvalidConfiguration(format!(
+                "Failed to parse TOML from {}: {}",
+                path.display(),
+                e
+            ))
+        })?;
+
+        // Validate configuration
+        Self::validate_config(&config)?;
+
+        Ok(config)
+    }
+
+    /// Loads hooks from a directory (all .toml files)
+    pub fn load_from_directory<P: AsRef<Path>>(path: P) -> Result<Vec<HooksConfigFile>> {
+        let path = path.as_ref();
+
+        if !path.exists() {
+            return Err(HookError::InvalidConfiguration(format!(
+                "Directory does not exist: {}",
+                path.display()
+            )));
+        }
+
+        if !path.is_dir() {
+            return Err(HookError::InvalidConfiguration(format!(
+                "Path is not a directory: {}",
+                path.display()
+            )));
+        }
+
+        let mut configs = Vec::new();
+
+        let entries = fs::read_dir(path).map_err(|e| {
+            HookError::InvalidConfiguration(format!(
+                "Failed to read directory {}: {}",
+                path.display(),
+                e
+            ))
+        })?;
+
+        for entry in entries {
+            let entry = entry.map_err(|e| {
+                HookError::InvalidConfiguration(format!(
+                    "Failed to read directory entry: {}",
+                    e
+                ))
+            })?;
+
+            let file_path = entry.path();
+
+            // Only load .toml files
+            if file_path.extension().and_then(|s| s.to_str()) == Some("toml") {
+                match Self::load_from_file(&file_path) {
+                    Ok(config) => configs.push(config),
+                    Err(e) => {
+                        tracing::warn!(
+                            "Failed to load hook config from {}: {}",
+                            file_path.display(),
+                            e
+                        );
+                        // Continue loading other files
+                    }
+                }
+            }
+        }
+
+        Ok(configs)
+    }
+
+    /// Validates a hook configuration
+    pub fn validate_config(config: &HooksConfigFile) -> Result<()> {
+        let mut seen_ids = HashMap::new();
+
+        for (index, hook_config) in config.hooks.iter().enumerate() {
+            // Validate ID is not empty
+            if hook_config.id.is_empty() {
+                return Err(HookError::InvalidConfiguration(format!(
+                    "Hook at index {} has empty ID",
+                    index
+                )));
+            }
+
+            // Validate ID uniqueness
+            if let Some(prev_index) = seen_ids.get(&hook_config.id) {
+                return Err(HookError::InvalidConfiguration(format!(
+                    "Duplicate hook ID '{}' at index {} (previously seen at index {})",
+                    hook_config.id, index, prev_index
+                )));
+            }
+            seen_ids.insert(hook_config.id.clone(), index);
+
+            // Validate name is not empty
+            if hook_config.name.is_empty() {
+                return Err(HookError::InvalidConfiguration(format!(
+                    "Hook '{}' has empty name",
+                    hook_config.id
+                )));
+            }
+
+            // Validate priority is reasonable
+            if hook_config.priority < -1000 || hook_config.priority > 1000 {
+                return Err(HookError::InvalidConfiguration(format!(
+                    "Hook '{}' has priority out of range [-1000, 1000]: {}",
+                    hook_config.id, hook_config.priority
+                )));
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Registers hooks from a configuration into a registry
+    pub fn register_hooks(
+        registry: &mut HookRegistry,
+        config: &HooksConfigFile,
+    ) -> Result<usize> {
+        let mut registered_count = 0;
+
+        for hook_config in &config.hooks {
+            // Create a hook with no function (config-only hook)
+            // The function can be set later by code if needed
+            let hook = Hook::new(
+                hook_config.id.clone(),
+                hook_config.hook_type,
+                hook_config.name.clone(),
+                Box::new(|_ctx| Ok(HookResponse::continue_())),
+            )
+            .with_description(
+                hook_config
+                    .description
+                    .as_ref()
+                    .map(|s| s.as_str())
+                    .unwrap_or(""),
+            )
+            .with_priority(hook_config.priority)
+            .with_enabled(hook_config.enabled);
+
+            registry.register(hook)?;
+            registered_count += 1;
+        }
+
+        Ok(registered_count)
+    }
+
+    /// Registers hooks from multiple configurations
+    pub fn register_hooks_from_multiple(
+        registry: &mut HookRegistry,
+        configs: &[HooksConfigFile],
+    ) -> Result<usize> {
+        let mut total_registered = 0;
+
+        for config in configs {
+            total_registered += Self::register_hooks(registry, config)?;
+        }
+
+        Ok(total_registered)
+    }
+}
+
+impl Default for HookConfigurationManager {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// Hook execution engine - runs hooks and manages execution flow
@@ -1034,5 +1261,413 @@ mod tests {
         } else {
             panic!("Expected Modified response");
         }
+    }
+
+    #[test]
+    fn test_hook_config_valid() {
+        let config_toml = r#"
+            [[hooks]]
+            id = "test-hook-1"
+            type = "before-context"
+            name = "Test Hook 1"
+            description = "A test hook"
+            priority = 100
+            enabled = true
+
+            [[hooks]]
+            id = "test-hook-2"
+            type = "after-context"
+            name = "Test Hook 2"
+            priority = 50
+            enabled = false
+        "#;
+
+        let config: HooksConfigFile = toml::from_str(config_toml).unwrap();
+        assert_eq!(config.hooks.len(), 2);
+        assert_eq!(config.hooks[0].id, "test-hook-1");
+        assert_eq!(config.hooks[0].hook_type, HookType::BeforeContext);
+        assert_eq!(config.hooks[0].name, "Test Hook 1");
+        assert_eq!(config.hooks[0].priority, 100);
+        assert!(config.hooks[0].enabled);
+        assert_eq!(config.hooks[1].priority, 50);
+        assert!(!config.hooks[1].enabled);
+    }
+
+    #[test]
+    fn test_hook_config_defaults() {
+        let config_toml = r#"
+            [[hooks]]
+            id = "test-hook"
+            type = "before-context"
+            name = "Test Hook"
+        "#;
+
+        let config: HooksConfigFile = toml::from_str(config_toml).unwrap();
+        assert_eq!(config.hooks[0].priority, 0); // default_priority
+        assert!(config.hooks[0].enabled); // default_enabled
+        assert!(config.hooks[0].description.is_none());
+    }
+
+    #[test]
+    fn test_hook_config_validate_empty_id() {
+        let config = HooksConfigFile {
+            hooks: vec![HookConfig {
+                id: "".to_string(),
+                hook_type: HookType::BeforeContext,
+                name: "Test Hook".to_string(),
+                description: None,
+                priority: 0,
+                enabled: true,
+            }],
+        };
+
+        let result = HookConfigurationManager::validate_config(&config);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("empty ID"));
+    }
+
+    #[test]
+    fn test_hook_config_validate_empty_name() {
+        let config = HooksConfigFile {
+            hooks: vec![HookConfig {
+                id: "test-hook".to_string(),
+                hook_type: HookType::BeforeContext,
+                name: "".to_string(),
+                description: None,
+                priority: 0,
+                enabled: true,
+            }],
+        };
+
+        let result = HookConfigurationManager::validate_config(&config);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("empty name"));
+    }
+
+    #[test]
+    fn test_hook_config_validate_duplicate_id() {
+        let config = HooksConfigFile {
+            hooks: vec![
+                HookConfig {
+                    id: "duplicate-id".to_string(),
+                    hook_type: HookType::BeforeContext,
+                    name: "Hook 1".to_string(),
+                    description: None,
+                    priority: 0,
+                    enabled: true,
+                },
+                HookConfig {
+                    id: "duplicate-id".to_string(),
+                    hook_type: HookType::AfterContext,
+                    name: "Hook 2".to_string(),
+                    description: None,
+                    priority: 0,
+                    enabled: true,
+                },
+            ],
+        };
+
+        let result = HookConfigurationManager::validate_config(&config);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Duplicate hook ID"));
+    }
+
+    #[test]
+    fn test_hook_config_validate_priority_out_of_range() {
+        let config = HooksConfigFile {
+            hooks: vec![HookConfig {
+                id: "test-hook".to_string(),
+                hook_type: HookType::BeforeContext,
+                name: "Test Hook".to_string(),
+                description: None,
+                priority: 2000, // Out of range [-1000, 1000]
+                enabled: true,
+            }],
+        };
+
+        let result = HookConfigurationManager::validate_config(&config);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("priority out of range"));
+    }
+
+    #[test]
+    fn test_hook_config_validate_valid() {
+        let config = HooksConfigFile {
+            hooks: vec![
+                HookConfig {
+                    id: "hook-1".to_string(),
+                    hook_type: HookType::BeforeContext,
+                    name: "Hook 1".to_string(),
+                    description: Some("Description".to_string()),
+                    priority: 100,
+                    enabled: true,
+                },
+                HookConfig {
+                    id: "hook-2".to_string(),
+                    hook_type: HookType::AfterContext,
+                    name: "Hook 2".to_string(),
+                    description: None,
+                    priority: -500,
+                    enabled: false,
+                },
+            ],
+        };
+
+        let result = HookConfigurationManager::validate_config(&config);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_hook_config_manager_register_hooks() {
+        let config = HooksConfigFile {
+            hooks: vec![
+                HookConfig {
+                    id: "hook-1".to_string(),
+                    hook_type: HookType::BeforeContext,
+                    name: "Hook 1".to_string(),
+                    description: Some("First hook".to_string()),
+                    priority: 100,
+                    enabled: true,
+                },
+                HookConfig {
+                    id: "hook-2".to_string(),
+                    hook_type: HookType::AfterContext,
+                    name: "Hook 2".to_string(),
+                    description: None,
+                    priority: 50,
+                    enabled: false,
+                },
+            ],
+        };
+
+        let mut registry = HookRegistry::new();
+        let count = HookConfigurationManager::register_hooks(&mut registry, &config).unwrap();
+
+        assert_eq!(count, 2);
+
+        // Verify hooks are registered
+        assert!(registry.get("hook-1").is_some());
+        assert!(registry.get("hook-2").is_some());
+
+        // Verify hook properties
+        let hook1 = registry.get("hook-1").unwrap();
+        assert_eq!(hook1.name, "Hook 1");
+        assert_eq!(hook1.hook_type, HookType::BeforeContext);
+        assert_eq!(hook1.priority, 100);
+        assert!(hook1.enabled);
+        assert_eq!(hook1.description, Some("First hook".to_string()));
+
+        let hook2 = registry.get("hook-2").unwrap();
+        assert_eq!(hook2.name, "Hook 2");
+        assert_eq!(hook2.hook_type, HookType::AfterContext);
+        assert!(!hook2.enabled);
+    }
+
+    #[test]
+    fn test_hook_config_manager_load_from_file() {
+        use std::io::Write;
+        use tempfile::NamedTempFile;
+
+        let config_toml = r#"
+            [[hooks]]
+            id = "file-hook-1"
+            type = "before-context"
+            name = "File Hook 1"
+            priority = 100
+
+            [[hooks]]
+            id = "file-hook-2"
+            type = "after-context"
+            name = "File Hook 2"
+            priority = 50
+        "#;
+
+        let mut temp_file = NamedTempFile::new().unwrap();
+        temp_file.write_all(config_toml.as_bytes()).unwrap();
+        temp_file.flush().unwrap();
+
+        let config = HookConfigurationManager::load_from_file(temp_file.path()).unwrap();
+        assert_eq!(config.hooks.len(), 2);
+        assert_eq!(config.hooks[0].id, "file-hook-1");
+        assert_eq!(config.hooks[1].id, "file-hook-2");
+    }
+
+    #[test]
+    fn test_hook_config_manager_load_from_file_invalid_toml() {
+        use std::io::Write;
+        use tempfile::NamedTempFile;
+
+        let invalid_toml = r#"
+            [[hooks]
+            id = "missing-bracket"
+            type = "before-context"
+        "#;
+
+        let mut temp_file = NamedTempFile::new().unwrap();
+        temp_file.write_all(invalid_toml.as_bytes()).unwrap();
+        temp_file.flush().unwrap();
+
+        let result = HookConfigurationManager::load_from_file(temp_file.path());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Failed to parse TOML"));
+    }
+
+    #[test]
+    fn test_hook_config_manager_load_from_file_not_found() {
+        let result = HookConfigurationManager::load_from_file("/nonexistent/file.toml");
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Failed to read file"));
+    }
+
+    #[test]
+    fn test_hook_config_manager_register_multiple_configs() {
+        let config1 = HooksConfigFile {
+            hooks: vec![HookConfig {
+                id: "hook-1".to_string(),
+                hook_type: HookType::BeforeContext,
+                name: "Hook 1".to_string(),
+                description: None,
+                priority: 0,
+                enabled: true,
+            }],
+        };
+
+        let config2 = HooksConfigFile {
+            hooks: vec![
+                HookConfig {
+                    id: "hook-2".to_string(),
+                    hook_type: HookType::AfterContext,
+                    name: "Hook 2".to_string(),
+                    description: None,
+                    priority: 0,
+                    enabled: true,
+                },
+                HookConfig {
+                    id: "hook-3".to_string(),
+                    hook_type: HookType::BeforeInject,
+                    name: "Hook 3".to_string(),
+                    description: None,
+                    priority: 0,
+                    enabled: true,
+                },
+            ],
+        };
+
+        let mut registry = HookRegistry::new();
+        let count =
+            HookConfigurationManager::register_hooks_from_multiple(&mut registry, &[config1, config2])
+                .unwrap();
+
+        assert_eq!(count, 3);
+        assert!(registry.get("hook-1").is_some());
+        assert!(registry.get("hook-2").is_some());
+        assert!(registry.get("hook-3").is_some());
+    }
+
+    #[test]
+    fn test_hook_config_manager_load_from_directory() {
+        use tempfile::TempDir;
+
+        let temp_dir = TempDir::new().unwrap();
+
+        // Create first config file
+        let config1_path = temp_dir.path().join("config1.toml");
+        let config1_toml = r#"
+            [[hooks]]
+            id = "dir-hook-1"
+            type = "before-context"
+            name = "Dir Hook 1"
+        "#;
+        fs::write(&config1_path, config1_toml).unwrap();
+
+        // Create second config file
+        let config2_path = temp_dir.path().join("config2.toml");
+        let config2_toml = r#"
+            [[hooks]]
+            id = "dir-hook-2"
+            type = "after-context"
+            name = "Dir Hook 2"
+        "#;
+        fs::write(&config2_path, config2_toml).unwrap();
+
+        // Create a non-TOML file (should be ignored)
+        let readme_path = temp_dir.path().join("README.md");
+        fs::write(&readme_path, "This is not a config file").unwrap();
+
+        let configs =
+            HookConfigurationManager::load_from_directory(temp_dir.path()).unwrap();
+        assert_eq!(configs.len(), 2);
+
+        // Collect all hook IDs from configs (order may vary)
+        let hook_ids: Vec<&str> = configs
+            .iter()
+            .flat_map(|config| config.hooks.iter().map(|h| h.id.as_str()))
+            .collect();
+
+        assert!(hook_ids.contains(&"dir-hook-1"));
+        assert!(hook_ids.contains(&"dir-hook-2"));
+        assert_eq!(hook_ids.len(), 2);
+    }
+
+    #[test]
+    fn test_hook_config_manager_load_from_directory_not_found() {
+        let result = HookConfigurationManager::load_from_directory("/nonexistent/directory");
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("does not exist"));
+    }
+
+    #[test]
+    fn test_hook_config_manager_load_from_directory_not_a_directory() {
+        use std::io::Write;
+        use tempfile::NamedTempFile;
+
+        let mut temp_file = NamedTempFile::new().unwrap();
+        temp_file.write_all(b"not a directory").unwrap();
+        temp_file.flush().unwrap();
+
+        let result = HookConfigurationManager::load_from_directory(temp_file.path());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("not a directory"));
+    }
+
+    #[test]
+    fn test_hook_config_preserves_priority_ordering() {
+        let config = HooksConfigFile {
+            hooks: vec![
+                HookConfig {
+                    id: "low-priority".to_string(),
+                    hook_type: HookType::BeforeContext,
+                    name: "Low Priority".to_string(),
+                    description: None,
+                    priority: 1,
+                    enabled: true,
+                },
+                HookConfig {
+                    id: "high-priority".to_string(),
+                    hook_type: HookType::BeforeContext,
+                    name: "High Priority".to_string(),
+                    description: None,
+                    priority: 100,
+                    enabled: true,
+                },
+                HookConfig {
+                    id: "medium-priority".to_string(),
+                    hook_type: HookType::BeforeContext,
+                    name: "Medium Priority".to_string(),
+                    description: None,
+                    priority: 50,
+                    enabled: true,
+                },
+            ],
+        };
+
+        let mut registry = HookRegistry::new();
+        HookConfigurationManager::register_hooks(&mut registry, &config).unwrap();
+
+        let hooks = registry.get_by_type(HookType::BeforeContext);
+        assert_eq!(hooks.len(), 3);
+        assert_eq!(hooks[0].id, "high-priority");
+        assert_eq!(hooks[1].id, "medium-priority");
+        assert_eq!(hooks[2].id, "low-priority");
     }
 }
