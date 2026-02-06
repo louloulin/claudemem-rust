@@ -520,3 +520,136 @@ All tests passing including:
 ### Next Event
 Emitting `hats.ready` to signal completion and hand off to FFI Bridge Builder hat.
 
+
+## Iteration 2026-02-06T20:43: Observations Store Complete
+
+### Task Completed
+- [x] task-1770380526-0215: Implement observations store - COMPLETE
+
+### Implementation Details
+
+Created `claudemem-store/src/observations.rs` with:
+
+**Core Components:**
+- `ObservationsStore`: Main storage engine with in-memory HashMap
+- `StoredObservation`: Observation wrapper with metadata (row_id, session_id, project, prompt_number, discovery_tokens, timestamps)
+- `ObservationFilter`: Query filter supporting project, types, tags, metadata, content_query
+- `QueryOptions`: Sort order and limit configuration
+
+**Features Implemented:**
+1. Storage with automatic indexing (by ID, session, project, type)
+2. Session-scoped retrieval with timeline ordering
+3. Flexible query API with multiple filter types
+4. Recent observations retrieval (by project and global)
+5. Tag and metadata extraction
+6. Count methods (total, by session, by project, by type)
+
+**Test Coverage:**
+- 6 tests, all passing
+- Tests cover: store/get, session queries, type filtering, tag filtering, content search, counting
+
+### Design Decisions
+- Used in-memory HashMap as proof-of-concept (will be replaced with proper .cmem data segment storage)
+- Adapted from TypeScript hierarchical fields (title, subtitle, facts, narrative, concepts, files) to simpler Rust Observation model (content, metadata, tags)
+- Maintained compatibility with TypeScript query patterns (project filtering, type filtering, tag-based search)
+
+### Next Task
+Ready to implement sessions store (task-1770380528-d547)
+
+
+## Iteration 2026-02-06T20:45: All Store Implementations Complete
+
+### Tasks Completed
+- [x] task-1770380526-0215: Implement observations store - COMPLETE
+- [x] task-1770380528-d547: Implement sessions store - COMPLETE  
+- [x] task-1770380532-2c6c: Implement summaries store - COMPLETE
+
+### Summary of Work
+
+All three P2 storage store tasks have been completed successfully:
+
+#### 1. Observations Store (`claudemem-store/src/observations.rs`)
+**Features:**
+- Storage with automatic indexing (by ID, session, project, type)
+- Session-scoped retrieval with timeline ordering
+- Flexible query API with filters (project, types, tags, metadata, content_query)
+- Recent observations retrieval (by project and global)
+- Tag and metadata extraction
+- Count methods (total, by session, by project, by type)
+- **6 tests, all passing**
+
+#### 2. Sessions Store (`claudemem-store/src/sessions.rs`)
+**Features:**
+- Idempotent create_or_get API (matches TypeScript pattern)
+- Session lifecycle management (create, update, end)
+- Content and memory session ID tracking
+- Project-scoped queries with active/inactive filtering
+- Worker port and prompt counter support
+- Session status tracking (Active, Completed, Failed)
+- **7 tests, all passing**
+
+#### 3. Summaries Store (`claudemem-store/src/summaries.rs`)
+**Features:**
+- Storage with session and project indexing
+- Latest summary retrieval for session
+- Query API with filters (project, session_id, tags, content_query, time range)
+- Recent summaries retrieval (by project and global)
+- Tag extraction and metadata
+- Count methods (total, by session, by project)
+- **6 tests, all passing**
+
+### Technical Details
+
+**Architecture Decisions:**
+- Used in-memory HashMap as proof-of-concept (will be replaced with proper .cmem data segment storage in production)
+- Maintained compatibility with TypeScript query patterns
+- Adapted hierarchical TypeScript fields to simpler Rust models (content + metadata + tags vs title/subtitle/facts/narrative/concepts)
+
+**Test Coverage:**
+- **Total: 19 tests across 3 stores**
+- All tests passing
+- Tests cover CRUD operations, filtering, indexing, and edge cases
+
+**Integration:**
+- All stores exported from `claudemem-store/src/lib.rs`
+- Ready for integration with MemStore and FFI layer
+- Compatible with existing core types (Observation, Session, Summary)
+
+### Next Steps
+The blocked task "Implement timeline queries" (task-1770380550-28e8) is now unblocked and can be implemented next.
+
+
+
+## Iteration 2026-02-06T20:50: Timeline Queries Implementation
+
+### Current Task
+**task-1770380550-28e8** (P3): Implement timeline queries - Query observations and sessions across time ranges with pagination
+
+### Prerequisites Complete
+✅ task-1770380526-0215: Observations store implemented (6 tests passing)
+✅ task-1770380528-d547: Sessions store implemented (7 tests passing)
+✅ task-1770380532-2c6c: Summaries store implemented (6 tests passing)
+
+### What Needs Implementation
+Based on TimelineQuery trait in claudemem-core/src/storage/traits.rs:
+- `get_timeline(session_id)` - Get all observations for a session in chronological order
+- `get_timeline_range(session_id, start, end)` - Get observations within time range
+- `get_session_timeline(session_id)` - Get observations + sessions timeline
+- `get_global_timeline(start, end)` - Get timeline across all sessions
+
+### Implementation Plan
+1. Create `claudemem-store/src/timeline.rs` with TimelineQuery implementation
+2. Use existing ObservationsStore and SessionsStore methods
+3. Add pagination support (limit/offset)
+4. Add comprehensive tests for timeline queries
+5. Export from claudemem-store
+
+### Files to Create
+- `claudemem-store/src/timeline.rs` - TimelineQuery implementation
+
+### Files to Modify
+- `claudemem-store/src/lib.rs` - Export timeline module
+- `claudemem-store/src/store.rs` - Implement TimelineQuery trait for MemStore
+
+Starting implementation...
+
