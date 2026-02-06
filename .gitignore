@@ -1,0 +1,32 @@
+# Rust/Cargo
+/target
+**/*.rs.bk
+Cargo.lock
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Build artifacts
+*.o
+*.so
+*.dylib
+*.dll
+
+# Test outputs
+/tests/output
+
+# ClaudeMem data
+/claudemem-data
+*.db
+*.wal
+
+# Logs
+*.log
+
+# Node.js (for FFI tests)
+node_modules/

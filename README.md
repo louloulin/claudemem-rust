@@ -1,0 +1,396 @@
+# Claude-Mem Rust Implementation
+
+A high-performance Rust implementation of Claude-Mem, built with Ralph-style orchestration and Memvid-inspired storage.
+
+## Status: 🚧 Under Active Migration
+
+This is a **work-in-progress** migration from the TypeScript version at `../claude-mem/`.
+
+## Architecture
+
+```
+┌─────────────────────────────────────────┐
+│ Claude Code (Node.js)                  │
+│ • Hook Scripts → FFI                   │
+└────────────────┬────────────────────────┘
+                 │ napi-rs (zero-copy)
+                 ▼
+┌─────────────────────────────────────────┐
+│ Claude-Mem Core (Rust)                 │
+│ ┌───────────────────────────────────┐  │
+│ │ Hat System (Ralph-style)         │  │
+│ │  • EventBus (Pub/Sub)            │  │
+│ │  • HatRegistry                   │  │
+│ │  • 5 Core Hats                   │  │
+│ └───────────────────────────────────┘  │
+│ ┌───────────────────────────────────┐  │
+│ │ Storage Engine (Memvid-inspired) │  │
+│ │  • .cmem single-file format      │  │
+│ │  • WAL (crash-safe)              │  │
+│ │  • Hybrid Search (Tantivy+HNSW)  │  │
+│ └───────────────────────────────────┘  │
+└────────────────┬────────────────────────┘
+                 │
+                 ▼
+┌─────────────────────────────────────────┐
+│ API Layer                               │
+│ • HTTP API (Axum, :37777)               │
+│ • MCP Server                            │
+│ • CLI Tools                             │
+└─────────────────────────────────────────┘
+```
+
+## Workspace Structure
+
+```
+claudemem-rust/
+├── Cargo.toml                 # Workspace root
+├── .cargo/config.toml         # Build optimizations
+├── claudemem-core/            # Core types and traits
+│   ├── src/
+│   │   ├── lib.rs            # Exports: Memory, Event, Session, Summary
+│   │   ├── memory.rs         # Memory struct
+│   │   ├── event.rs          # Event system
+│   │   ├── session.rs        # Session management
+│   │   ├── observation.rs    # Observation types
+│   │   └── summary.rs        # Summary generation
+│   └── Cargo.toml
+├── claudemem-store/           # Storage engine (Memvid-inspired)
+│   ├── src/
+│   │   ├── lib.rs            # Exports: Header, Wal, Frame, SearchEngine
+│   │   ├── header.rs         # Header codec (bincode+zstd)
+│   │   ├── wal.rs            # Write-Ahead Log
+│   │   ├── frame.rs          # Frame compression
+│   │   └── search.rs         # Hybrid search (Tantivy+HNSW+RRF)
+│   └── Cargo.toml
+├── claudemem-hats/            # Hat system (Ralph-style)
+│   ├── src/
+│   │   ├── lib.rs            # Exports: Hat, HatRegistry, HatRouter
+│   │   ├── hat.rs            # Hat trait and implementations
+│   │   ├── registry.rs       # Hat registry
+│   │   └── router.rs         # Event routing
+│   └── Cargo.toml
+├── claudemem-api/             # HTTP API (Axum)
+│   ├── src/
+│   │   ├── lib.rs            # Exports: create_router
+│   │   ├── routes.rs         # Route definitions
+│   │   ├── handlers.rs       # Request handlers
+│   │   └── middleware.rs     # Middleware (logging, CORS)
+│   └── Cargo.toml
+├── claudemem-ffi/             # FFI bindings (napi-rs)
+│   ├── src/
+│   │   ├── lib.rs            # Exports: memory, search, session functions
+│   │   ├── memory.rs         # Memory operations
+│   │   ├── search.rs         # Search operations
+│   │   └── session.rs        # Session operations
+│   └── Cargo.toml
+└── claudemem-cli/             # CLI tool
+    ├── src/
+    │   └── main.rs           # CLI entry point
+    └── Cargo.toml
+```
+│   │   ├── observation.rs     # Observation data structure
+│   │   ├── summary.rs         # Summary (RAG blocks)
+│   │   ├── session.rs         # Session management
+│   │   ├── memory.rs          # Memory types (from Ralph)
+│   │   └── event.rs           # Event system (from Ralph)
+├── claudemem-store/           # Storage engine (Memvid-inspired)
+│   ├── src/
+│   │   ├── memvid/            # Main storage implementation
+│   │   ├── io/                # File I/O (header, WAL)
+│   │   ├── index/             # Tantivy + HNSW indices
+│   │   └── frame.rs           # Frame compression
+├── claudemem-hats/            # Hat orchestration system
+│   ├── src/
+│   │   ├── hat.rs             # Hat definition (from Ralph)
+│   │   ├── hat_registry.rs    # Hat management (from Ralph)
+│   │   ├── event_bus.rs       # Event routing (from Ralph)
+│   │   └── hats/              # 5 core Hats
+│   │       ├── capture.rs     # Observation capture
+│   │       ├── compression.rs # AI compression
+│   │       ├── storage.rs     # Persistence
+│   │       ├── retrieval.rs   # Hybrid search
+│   │       └── injection.rs   # Context injection
+├── claudemem-api/             # HTTP API (Axum)
+│   └── src/
+│       ├── routes/            # API endpoints
+│       └── middleware/        # Axum middleware
+├── claudemem-ffi/             # Node.js FFI (napi-rs)
+│   └── src/
+│       └── lib.rs             # FFI bindings
+└── claudemem-cli/             # CLI tools
+    └── src/
+        └── main.rs            # CLI entry point
+```
+
+## Core Types
+
+### Observation
+```rust
+pub struct Observation {
+    pub id: ObservationId,              // "obs-{uuid}"
+    pub timestamp: DateTime<Utc>,
+    pub session_id: String,
+    pub observation_type: ObservationType,
+    pub content: String,
+    pub metadata: HashMap<String, String>,
+    pub embeddings: Option<Vec<f32>>,
+    pub tags: Vec<String>,
+}
+```
+
+### Summary (RAG)
+```rust
+pub struct Summary {
+    pub id: SummaryId,                  // "sum-{uuid}"
+    pub session_id: String,
+    pub content: String,                // AI-compressed
+    pub key_points: Vec<String>,
+    pub tags: Vec<String>,
+    pub observation_ids: Vec<String>,
+}
+```
+
+### Session
+```rust
+pub struct Session {
+    pub id: SessionId,                  // "sess-{uuid}"
+    pub project: String,
+    pub user_prompt: String,
+    pub started_at: DateTime<Utc>,
+    pub ended_at: Option<DateTime<Utc>>,
+    pub observation_count: usize,
+}
+```
+
+### Memory (from Ralph)
+```rust
+pub enum MemoryType {
+    Pattern,    // Code patterns
+    Decision,   // Design decisions
+    Fix,        // Problem solutions
+    Context,    // Project knowledge
+}
+```
+
+## Storage Format (.cmem)
+
+```
+┌─────────────────────────────────────────┐
+│ Header (4KB)                            │
+│ • Magic: "CMEM"                         │
+│ • Version, offsets, checksums           │
+├─────────────────────────────────────────┤
+│ Embedded WAL (1-64MB)                   │
+│ • Circular buffer, crash-safe           │
+├─────────────────────────────────────────┤
+│ Data Segments                          │
+│ • Observations (Zstd)                   │
+│ • Summaries (Zstd)                      │
+│ • Sessions                              │
+├─────────────────────────────────────────┤
+│ Lex Index (Tantivy)                     │
+│ • BM25 full-text search                 │
+├─────────────────────────────────────────┤
+│ Vec Index (HNSW)                        │
+│ • Vector similarity (Cosine)            │
+├─────────────────────────────────────────┤
+│ Time Index                             │
+│ • Timeline queries                     │
+├─────────────────────────────────────────┤
+│ TOC (Table of Contents)                │
+└─────────────────────────────────────────┘
+```
+
+## Hat System (Ralph-inspired)
+
+### 5 Core Hats
+
+1. **ObservationCaptureHat**
+   - Subscribes: `tool.use`, `user.message`, `assistant.message`
+   - Publishes: `observation.captured`
+   - Captures events with full context
+
+2. **CompressionHat**
+   - Subscribes: `observation.captured`
+   - Publishes: `summary.created`
+   - AI compression using Claude SDK
+
+3. **StorageHat**
+   - Subscribes: `observation.captured`, `summary.created`
+   - Publishes: `data.committed`
+   - Persists to ClaudeMemStore with WAL
+
+4. **RetrievalHat**
+   - Subscribes: `search.request`
+   - Publishes: `search.results`
+   - Hybrid search (Tantivy + HNSW + RRF)
+
+5. **InjectionHat**
+   - Subscribes: `search.results`
+   - Publishes: `context.injected`
+   - Formats for Claude Code injection
+
+## Migration with Ralph
+
+The migration is orchestrated using Ralph's Hat system. See `claudemem-migration.yml` for the complete workflow.
+
+### Usage
+
+```bash
+# Start the migration
+ralph run -c claudemem-migration.yml -p "Migrate claude-mem to Rust following the phased approach"
+
+# Monitor progress
+ralph loops
+
+# View diagnostics
+ralph diagnostics
+```
+
+## Progress
+
+- ✅ Phase 1: Core types implemented (claudemem-core)
+- ✅ Phase 2: Ralph Hat configuration created
+- 🚧 Phase 3: Storage layer (in progress)
+- ⏳ Phase 4: Hat system implementation
+- ⏳ Phase 5: FFI bridge
+- ⏳ Phase 6: HTTP API
+- ⏳ Phase 7: Data migration
+- ⏳ Phase 8: Testing and validation
+- ⏳ Phase 9: Documentation
+- ⏳ Phase 10: Release
+
+## Performance Targets
+
+| Metric | TypeScript | Rust Target | Improvement |
+|--------|-----------|-------------|-------------|
+| Startup Time | ~2s | ~50ms | **40x** |
+| Memory Usage | ~150MB | ~20MB | **7.5x** |
+| Write Throughput | ~500 ops/s | ~5000 ops/s | **10x** |
+| Search Latency | ~200ms | ~50ms | **4x** |
+| Storage Size | ~100MB | ~30MB | **3.3x** |
+
+## Development
+
+### Prerequisites
+
+- Rust 1.75+
+- Node.js 20+ (for FFI)
+- Ralph CLI (for migration orchestration)
+
+### Build
+
+```bash
+# Build all crates
+cargo build --release
+
+# Run tests
+cargo test --workspace
+
+# Run linter
+cargo clippy --workspace -- -D warnings
+
+# Format code
+cargo fmt --all
+```
+
+### Run Examples
+
+```bash
+# Create a .cmem store
+cargo run -p claudemem-cli -- create test.cmem
+
+# Add an observation
+cargo run -p claudemem-cli -- put test.cmem --type tool_use --content "Read file"
+
+# Search
+cargo run -p claudemem-cli -- search test.cmem "file"
+```
+
+## Testing
+
+```bash
+# Unit tests
+cargo test --workspace
+
+# Integration tests
+cargo test --workspace --test '*_integration'
+
+# Performance benchmarks
+cargo bench --workspace
+
+# FFI tests
+cd claudemem-ffi && npm test
+```
+
+## Roadmap
+
+### Phase 1: Core Infrastructure ✅
+- [x] Workspace structure
+- [x] Core types and traits
+- [x] Event system
+- [x] Ralph Hat configuration
+
+### Phase 2: Storage Layer (Current)
+- [ ] Header codec
+- [ ] WAL implementation
+- [ ] Frame compression
+- [ ] Tantivy integration
+- [ ] HNSW integration
+- [ ] Hybrid search
+
+### Phase 3: Hat System
+- [ ] HatRegistry implementation
+- [ ] EventBus implementation
+- [ ] 5 core Hats
+- [ ] Hat orchestration
+
+### Phase 4: FFI Bridge
+- [ ] napi-rs setup
+- [ ] FFI functions
+- [ ] TypeScript generation
+- [ ] Async support
+
+### Phase 5: HTTP API
+- [ ] Axum setup
+- [ ] API endpoints
+- [ ] OpenAPI spec
+- [ ] Error handling
+
+### Phase 6: Data Migration
+- [ ] SQLite reader
+- [ ] Batch migration
+- [ ] Validation
+- [ ] Rollback
+
+### Phase 7: Testing
+- [ ] Unit tests (>80% coverage)
+- [ ] Integration tests
+- [ ] Performance benchmarks
+- [ ] Compatibility tests
+
+### Phase 8: Documentation
+- [ ] User guide
+- [ ] API docs
+- [ ] Migration guide
+- [ ] Troubleshooting
+
+### Phase 9: Release
+- [ ] Build for all platforms
+- [ ] Publish to crates.io
+- [ ] npm package
+- [ ] Announcement
+
+## Contributing
+
+This is an active migration. Please check the Ralph Hat configuration (`claudemem-migration.yml`) for current tasks and next steps.
+
+## License
+
+MIT
+## Acknowledgments
+
+- **Ralph**: Hat system and event-driven architecture
+- **Memvid**: Single-file storage and WAL design
+- **Claude-Mem**: Original TypeScript implementation

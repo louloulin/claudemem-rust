@@ -1,0 +1,38 @@
+[package]
+name = "claudemem-cli"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "claudemem"
+path = "src/main.rs"
+
+[dependencies]
+# Workspace dependencies
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+tokio = { workspace = true }
+clap = { workspace = true }
+
+# Core types
+claudemem-core = { path = "../claudemem-core" }
+claudemem-store = { path = "../claudemem-store" }
+claudemem-api = { path = "../claudemem-api" }
+
+# Data import/export
+rusqlite = { version = "0.32", features = ["bundled"] }
+indicatif = "0.17"
+
+[dev-dependencies]
+tempfile = { workspace = true }
+criterion = { workspace = true, features = ["async_tokio"] }
+
+[[bench]]
+name = "benchmark"
+harness = false

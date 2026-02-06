@@ -1,0 +1,706 @@
+# Ralph Configuration for Claude-Mem Migration
+#
+# This configuration defines a multi-hat system to migrate Claude-Mem from TypeScript to Rust.
+# Each hat represents a phase in the migration process.
+#
+# Usage:
+#   ralph run -c claudemem-migration.yml -p "Migrate claude-mem to Rust following the phased approach"
+
+# Completion promise - loop terminates when this is detected
+completion_promise: "migration.complete"
+
+# Core configuration
+core:
+  scratchpad: .ralph/scratchpad.md
+  guardrails:
+    - "All code MUST follow Rust best practices and idioms"
+    - "All public APIs MUST have documentation comments"
+    - "All modules MUST have unit tests with >80% coverage"
+    - "All FFI operations MUST be zero-copy where possible"
+    - "Performance MUST meet or exceed TypeScript baseline"
+    - "Backward compatibility MUST be maintained during migration"
+
+# Memories and tasks (persistent learning)
+memories:
+  enabled: true
+
+tasks:
+  enabled: true
+  file: .ralph/agent/tasks.jsonl
+
+# Hats for the migration workflow
+hats:
+  # Hat 1: Planning and Analysis
+  planner:
+    name: "Migration Planner"
+    description: "Analyzes TypeScript codebase and creates detailed migration plan"
+    triggers:
+      - "migration.start"
+      - "plan.refine"
+    publishes:
+      - "plan.ready"
+      - "analysis.complete"
+    instructions: |
+      You are the Migration Planner. Your job is to analyze the claude-mem TypeScript codebase
+      and create a detailed, phased migration plan.
+
+      ## Analysis Phase
+      Study the following TypeScript code:
+      - claude-mem/src/services/worker/ (Worker Service architecture)
+      - claude-mem/src/hooks/ (5 lifecycle hooks)
+      - claude-mem/src/services/sqlite/ (SQLite database layer)
+      - claude-mem/src/services/sync/ (Chroma integration)
+
+      ## Planning Phase
+      Create a detailed migration plan with:
+      1. Module dependency graph
+      2. Risk assessment for each module
+      3. Data migration strategy (SQLite → .cmem)
+      4. FFI bridge design (Node.js ↔ Rust)
+      5. Testing strategy for each phase
+
+      ## Output
+      Publish `plan.ready` with:
+      - migration_plan.md (detailed steps)
+      - risk_assessment.md (risks and mitigations)
+      - test_strategy.md (testing approach)
+
+      Guardrails:
+      - MUST identify all TypeScript dependencies
+      - MUST document all data schemas
+      - MUST identify performance bottlenecks
+      - MUST consider backward compatibility
+
+  # Hat 2: Infrastructure Setup
+  infrastructure:
+    name: "Infrastructure Builder"
+    description: "Sets up the Rust project workspace and build infrastructure"
+    triggers:
+      - "plan.ready"
+    publishes:
+      - "infrastructure.ready"
+      - "infrastructure.failed"
+    instructions: |
+      You are the Infrastructure Builder. Your job is to create the Rust project structure
+      for the claude-mem migration.
+
+      ## Workspace Structure
+      Create a Cargo workspace with these crates:
+      1. claudemem-core - Core types and traits
+      2. claudemem-store - Storage engine (Memvid-inspired)
+      3. claudemem-hats - Hat system implementation
+      4. claudemem-api - HTTP API (Axum)
+      5. claudemem-ffi - FFI bindings (napi-rs)
+      6. claudemem-cli - CLI tool
+
+      ## Build Configuration
+      - Set up Cargo.toml with workspace dependencies
+      - Configure tokio for async runtime
+      - Add serde, thiserror, tracing for core functionality
+      - Add napi and napi-derive for FFI
+      - Add axum for HTTP API
+      - Add tantivy and hnsw_rs for search
+
+      ## Development Tools
+      - Set up pre-commit hooks
+      - Configure rustfmt
+      - Enable clippy with pedantic lints
+      - Add .cargo/config.toml for build optimizations
+
+      Publish `infrastructure.ready` when:
+      - All crates compile without errors
+      - Basic tests pass
+      - README.md explains the structure
+
+      Guardrails:
+      - MUST follow Ralph's crate structure patterns
+      - MUST use workspace dependencies for consistency
+      - MUST enable all useful lints (unsafe_code = forbid)
+      - MUST have CI/CD configuration
+
+  # Hat 3: Core Types Implementation
+  core_impl:
+    name: "Core Types Implementer"
+    description: "Implements core data types and traits"
+    triggers:
+      - "infrastructure.ready"
+    publishes:
+      - "core_types.ready"
+      - "core_types.failed"
+    instructions: |
+      You are the Core Types Implementer. Implement the foundational types for claude-mem.
+
+      ## Types to Implement (based on Ralph's patterns)
+
+      ### Observation (already created in claudemem-core/src/observation.rs)
+      - ObservationId (String)
+      - ObservationType (ToolUse, UserMessage, AssistantMessage, SystemEvent)
+      - Metadata (HashMap<String, String>)
+      - Embeddings (Option<Vec<f32>>)
+      - Tags (Vec<String>)
+
+      ### Summary (RAG compressed blocks)
+      - SummaryId (String)
+      - Content (String, AI-generated)
+      - KeyPoints (Vec<String>)
+      - ObservationIds (Vec<String>)
+
+      ### Session (session management)
+      - SessionId (String)
+      - Project (String)
+      - UserPrompt (String)
+      - MemorySessionId (Option<String>)
+
+      ### Memory (persistent learning, from Ralph)
+      - MemoryType (Pattern, Decision, Fix, Context)
+      - Content (String)
+      - Tags (Vec<String>)
+
+      ### Event System (from Ralph)
+      - Topic (supports wildcards)
+      - Event (topic, data, timestamp, correlation_id)
+      - EventBus (pub/sub routing)
+      - EventHandler (type for callbacks)
+
+      ## Requirements
+      - All types MUST derive Serialize, Deserialize
+      - All types MUST have comprehensive unit tests
+      - All types MUST have documentation comments
+      - Follow Ralph's naming conventions and patterns
+
+      Publish `core_types.ready` when:
+      - All types are implemented with full test coverage
+      - All tests pass
+      - Code is formatted and linted
+
+      Guardrails:
+      - MUST NOT use unsafe code
+      - MUST use chrono for timestamps (like Ralph)
+      - MUST use uuid for ID generation
+      - MUST have serde serialization for all types
+
+  # Hat 4: Storage Layer (Memvid-inspired)
+  storage:
+    name: "Storage Engine Builder"
+    description: "Implements the storage layer based on Memvid's single-file design"
+    triggers:
+      - "core_types.ready"
+    publishes:
+      - "storage.ready"
+      - "storage.failed"
+    instructions: |
+      You are the Storage Engine Builder. Implement a Memvid-inspired storage engine.
+
+      ## File Format (.cmem - Claude MEMory)
+
+      ```
+      ┌─────────────────────────────────────────┐
+      │ Header (4KB)                            │
+      │ • Magic: "CMEM"                         │
+      │ • Version: 0x0100                       │
+      │ • WAL Offset, Size                      │
+      │ • TOC Checksum                          │
+      ├─────────────────────────────────────────┤
+      │ Embedded WAL (1-64MB)                   │
+      │ • Circular buffer                       │
+      │ • [seq][len][reserved][checksum][data]  │
+      ├─────────────────────────────────────────┤
+      │ Data Segments                          │
+      │ • Observations (Zstd compressed)        │
+      │ • Summaries (Zstd compressed)           │
+      │ • Sessions                              │
+      ├─────────────────────────────────────────┤
+      │ Lex Index (Tantivy)                     │
+      │ • BM25 full-text search                 │
+      ├─────────────────────────────────────────┤
+      │ Vec Index (HNSW)                        │
+      │ • Vector similarity (Cosine)            │
+      ├─────────────────────────────────────────┤
+      │ Time Index                             │
+      │ • Timeline queries                     │
+      ├─────────────────────────────────────────┤
+      │ TOC (Table of Contents)                │
+      │ • Frame offsets, stats                 │
+      └─────────────────────────────────────────┘
+      ```
+
+      ## Key Components
+
+      ### Header (src/io/header.rs)
+      - Fixed 4KB size
+      - Magic number validation
+      - Version checking
+      - BLAKE3 checksums
+
+      ### WAL (src/io/wal.rs)
+      - Append-only log
+      - Circular buffer
+      - Checkpoint on threshold (75%)
+      - Crash recovery
+
+      ### Frame (src/frame.rs)
+      - Immutable once committed
+      - BLAKE3 checksum
+      - Zstd compression
+      - Metadata and tags
+
+      ### Index (src/index/)
+      - Tantivy for full-text
+      - HNSW for vectors
+      - Time index for timeline
+      - Hybrid search with RRF
+
+      ## Implementation Tasks
+      1. Create claudemem-store crate structure
+      2. Implement Header codec (read/write)
+      3. Implement WAL with circular buffer
+      4. Implement Frame with compression
+      5. Integrate Tantivy for lex search
+      6. Integrate HNSW for vec search
+      7. Implement hybrid search with RRF
+      8. Add comprehensive tests
+
+      Publish `storage.ready` when:
+      - Can create and open .cmem files
+      - WAL crash recovery works
+      - Can store and retrieve observations
+      - Hybrid search returns relevant results
+      - All tests pass with >80% coverage
+
+      Guardrails:
+      - MUST be crash-safe (WAL + checkpoint)
+      - MUST use zstd for compression
+      - MUST use blake3 for checksums
+      - MUST handle file locks properly
+      - MUST be append-only (no in-place mutations)
+
+  # Hat 5: Hat System (from Ralph)
+  hats_impl:
+    name: "Hat System Implementer"
+    description: "Implements the Ralph-style Hat orchestration system"
+    triggers:
+      - "storage.ready"
+    publishes:
+      - "hats.ready"
+      - "hats.failed"
+    instructions: |
+      You are the Hat System Implementer. Implement Ralph's event-driven Hat system.
+
+      ## Core Components (from Ralph)
+
+      ### Hat Registry (src/hat_registry.rs)
+      - Register and manage hats
+      - Topic-based subscription matching
+      - Prefix index for O(1) lookups
+      - Wildcard support (*)
+
+      ### Hat Definition (src/hat.rs)
+      - id: HatId
+      - name: String
+      - description: String
+      - subscriptions: Vec<Topic>
+      - publishes: Vec<Topic>
+      - instructions: String
+
+      ### EventBus (src/event_bus.rs)
+      - Publish events to subscribers
+      - Topic pattern matching
+      - Event chaining with correlation IDs
+      - Error handling
+
+      ### Claude-Mem Specific Hats
+
+      1. **ObservationCaptureHat**
+         - Subscribes: tool.use, user.message, assistant.message
+         - Publishes: observation.captured
+         - Captures events with full context
+
+      2. **CompressionHat**
+         - Subscribes: observation.captured
+         - Publishes: summary.created
+         - Uses Claude AI to compress observations
+
+      3. **StorageHat**
+         - Subscribes: observation.captured, summary.created
+         - Publishes: data.committed
+         - Persists to ClaudeMemStore
+
+      4. **RetrievalHat**
+         - Subscribes: search.request
+         - Publishes: search.results
+         - Performs hybrid search
+
+      5. **InjectionHat**
+         - Subscribes: search.results
+         - Publishes: context.injected
+         - Formats for Claude Code injection
+
+      ## Implementation
+      Follow Ralph's patterns exactly:
+      - Use ralph-proto crate patterns
+      - Implement same Topic matching logic
+      - Use same HatRegistry structure
+      - Copy error handling patterns
+
+      Publish `hats.ready` when:
+      - HatRegistry works with custom hats
+      - EventBus routes events correctly
+      - Topic wildcards work properly
+      - All 5 claude-mem hats are defined
+      - Integration tests pass
+
+      Guardrails:
+      - MUST match Ralph's API exactly
+      - MUST support wildcard subscriptions
+      - MUST handle event failures gracefully
+      - MUST log all event routing
+
+  # Hat 6: FFI Bridge
+  ffi:
+    name: "FFI Bridge Builder"
+    description: "Builds Node.js ↔ Rust FFI bridge using napi-rs"
+    triggers:
+      - "hats.ready"
+    publishes:
+      - "ffi.ready"
+      - "ffi.failed"
+    instructions: |
+      You are the FFI Bridge Builder. Create zero-copy FFI bindings.
+
+      ## Technology: napi-rs
+
+      napi-rs provides:
+      - Zero-copy data transfer
+      - Async function support
+      - TypeScript auto-generation
+      - Cross-platform builds
+
+      ## FFI Functions to Implement
+
+      ### Lifecycle
+      - `start_daemon(config_path: String): Promise<number>`
+      - `stop_daemon(pid: number): Promise<void>`
+      - `health_check(): Promise<HealthStatus>`
+
+      ### Observations
+      - `capture_observation(session_id: string, data: ObservationData): Promise<string>`
+      - `get_observation(id: string): Promise<Observation | null>`
+
+      ### Search
+      - `search_memories(query: string, top_k: number): Promise<SearchResult[]>`
+      - `get_timeline(session_id: string): Promise<TimelineEntry[]>`
+
+      ### Sessions
+      - `create_session(project: string, user_prompt: string): Promise<string>`
+      - `end_session(session_id: string): Promise<void>`
+
+      ## Implementation Tasks
+      1. Create claudemem-ffi crate with napi-derive
+      2. Export functions with #[napi] macro
+      3. Use Tokio runtime for async
+      4. Handle errors properly (Result types)
+      5. Generate TypeScript definitions
+      6. Create build scripts for all platforms
+
+      Publish `ffi.ready` when:
+      - All FFI functions are exported
+      - TypeScript types are generated
+      - Can call from Node.js successfully
+      - Async operations work properly
+      - Error handling is correct
+
+      Guardrails:
+      - MUST use napi-rs (not neon)
+      - MUST support async/await
+      - MUST handle all errors
+      - MUST generate TypeScript definitions
+      - MUST work on macOS, Linux, Windows
+
+  # Hat 7: HTTP API
+  api:
+    name: "HTTP API Builder"
+    description: "Builds REST API using Axum"
+    triggers:
+      - "ffi.ready"
+    publishes:
+      - "api.ready"
+      - "api.failed"
+    instructions: |
+      You are the HTTP API Builder. Create a REST API for claude-mem.
+
+      ## Framework: Axum
+
+      ## Endpoints
+
+      ### Observations
+      - POST /api/observations - Create observation
+      - GET /api/observations/:id - Get observation
+      - GET /api/observations - List observations (pagination)
+
+      ### Search
+      - POST /api/search - Hybrid search
+      - GET /api/timeline/:session_id - Timeline view
+
+      ### Sessions
+      - POST /api/sessions - Create session
+      - GET /api/sessions/:id - Get session
+      - DELETE /api/sessions/:id - End session
+
+      ### Health
+      - GET /health - Health check
+      - GET /metrics - Prometheus metrics
+
+      ## Implementation
+      - Use Axum with Tower middleware
+      - JSON request/response
+      - Proper error handling
+      - Request validation
+      - OpenAPI documentation
+
+      Publish `api.ready` when:
+      - All endpoints implemented
+      - Can call from curl/Postman
+      - Error responses are proper JSON
+      - OpenAPI spec is generated
+
+      Guardrails:
+      - MUST run on port 37777 (backward compat)
+      - MUST return proper HTTP status codes
+      - MUST validate all inputs
+      - MUST handle errors gracefully
+      - MUST have API documentation
+
+  # Hat 8: Data Migration
+  migration:
+    name: "Data Migrator"
+    description: "Migrates data from SQLite to .cmem format"
+    triggers:
+      - "api.ready"
+    publishes:
+      - "migration.complete"
+      - "migration.failed"
+    instructions: |
+      You are the Data Migrator. Migrate existing SQLite data to .cmem.
+
+      ## Migration Strategy
+
+      ### Phase 1: Backup
+      - Copy claude-mem.db to claude-mem.db.backup
+      - Verify backup integrity
+
+      ### Phase 2: Schema Mapping
+      - sessions → Session objects
+      - observations → Observation objects
+      - summaries → Summary objects
+      - Preserve all IDs and timestamps
+
+      ### Phase 3: Data Transfer
+      - Read SQLite in batches
+      - Convert to Rust types
+      - Write to .cmem with WAL
+      - Update indexes
+
+      ### Phase 4: Validation
+      - Compare record counts
+      - Verify data integrity
+      - Test search functionality
+      - Rollback if validation fails
+
+      ## Implementation Tasks
+      1. Create migration tool in claudemem-cli
+      2. Add SQLite reading (rusqlite)
+      3. Batch processing (1000 records at a time)
+      4. Progress reporting
+      5. Validation checks
+      6. Rollback capability
+
+      Publish `migration.complete` when:
+      - All data migrated successfully
+      - Validation passes with 100% integrity
+      - Search works on migrated data
+      - Rollback tested and working
+
+      Guardrails:
+      - MUST create backup first
+      - MUST validate every record
+      - MUST support rollback
+      - MUST preserve all data
+      - MUST handle migration failures
+
+  # Hat 9: Testing and Validation
+  tester:
+    name: "QA Tester"
+    description: "Comprehensive testing of migrated system"
+    triggers:
+      - "migration.complete"
+    publishes:
+      - "testing.complete"
+      - "testing.failed"
+    instructions: |
+      You are the QA Tester. Validate the complete migration.
+
+      ## Test Categories
+
+      ### Unit Tests
+      - All crates have >80% coverage
+      - All public APIs are tested
+      - Error paths are tested
+
+      ### Integration Tests
+      - FFI calls from Node.js
+      - HTTP API endpoints
+      - Search functionality
+      - CRUD operations
+
+      ### Performance Tests
+      - Startup time (<100ms)
+      - Memory usage (<50MB)
+      - Write throughput (>1000 ops/s)
+      - Search latency (<100ms for 10K records)
+
+      ### Compatibility Tests
+      - Hook scripts still work
+      - Data migration preserves data
+      - API responses match TypeScript version
+      - MCP tools work correctly
+
+      ## Implementation
+      - Use cargo test for unit tests
+      - Use tokio::test for async tests
+      - Create integration test suite
+      - Benchmark with cargo bench
+      - Compare with TypeScript baseline
+
+      Publish `testing.complete` when:
+      - All test categories pass
+      - Performance meets or exceeds targets
+      - Compatibility verified
+      - Bug count is zero
+
+      Guardrails:
+      - MUST test all code paths
+      - MUST measure performance
+      - MUST compare with baseline
+      - MUST document any issues
+      - MUST NOT have known bugs
+
+  # Hat 10: Documentation
+  doc_writer:
+    name: "Technical Writer"
+    description: "Creates comprehensive documentation"
+    triggers:
+      - "testing.complete"
+    publishes:
+      - "docs.complete"
+      - "docs.failed"
+    instructions: |
+      You are the Technical Writer. Create all documentation.
+
+      ## Documentation Types
+
+      ### User Documentation
+      - Installation guide
+      - Quick start tutorial
+      - Configuration reference
+      - CLI usage guide
+      - Troubleshooting guide
+
+      ### Developer Documentation
+      - Architecture overview
+      - API documentation (rustdoc)
+      - FFI integration guide
+      - Contributing guide
+      - Code organization
+
+      ### Migration Guide
+      - Migration steps
+      - Data migration process
+      - Rollback procedure
+      - Compatibility notes
+
+      ## Implementation
+      - Use Markdown for all docs
+      - Include code examples
+      - Add diagrams where helpful
+      - Create step-by-step tutorials
+      - Generate API docs with cargo doc
+
+      Publish `docs.complete` when:
+      - All documentation is complete
+      - Examples are tested
+      - Screenshots are included (if applicable)
+      - README is comprehensive
+
+      Guardrails:
+      - MUST document all public APIs
+      - MUST include working examples
+      - MUST explain architecture decisions
+      - MUST have troubleshooting section
+      - MUST be kept up to date
+
+  # Hat 11: Release
+  releaser:
+    name: "Release Manager"
+    description: "Prepares and executes release"
+    triggers:
+      - "docs.complete"
+    publishes:
+      - "release.complete"
+      - "release.failed"
+    instructions: |
+      You are the Release Manager. Prepare the release.
+
+      ## Release Checklist
+
+      ### Pre-Release
+      - [ ] All tests pass
+      - [ ] Performance benchmarks meet targets
+      - [ ] Security audit passed
+      - [ ] Dependencies audited
+      - [ ] Version bumped
+      - [ ] CHANGELOG updated
+
+      ### Build
+      - [] Build for all platforms (macOS, Linux, Windows)
+      - [] Test pre-built binaries
+      - [] Create release artifacts
+      - [] Sign binaries (if applicable)
+
+      ### Publish
+      - [] Publish to crates.io
+      - [] Create GitHub release
+      - [] Update npm package
+      - [] Update documentation website
+
+      ### Post-Release
+      - [] Announce release
+      - [] Monitor for issues
+      - [] Prepare rollback plan
+
+      Publish `release.complete` when:
+      - Release is published
+      - All artifacts are available
+      - Documentation is updated
+      - Announcement is sent
+
+      Guardrails:
+      - MUST test on all platforms
+      - MUST have rollback plan
+      - MUST tag release in git
+      - MUST update all version numbers
+      - MUST verify release artifacts
+
+# Robot Configuration (human-in-the-loop via Telegram)
+RObot:
+  enabled: false  # Disable for automated migration
+
+# Loop Settings
+loop:
+  max_iterations: 100
+  max_cost_usd: 50.00
+  diagnostics: true
+
+# Backend Configuration
+backend:
+  provider: claude
+  model: claude-sonnet-4-5-20250929

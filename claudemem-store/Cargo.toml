@@ -1,0 +1,29 @@
+[package]
+name = "claudemem-store"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Workspace dependencies
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+tokio = { workspace = true }
+
+# Storage-specific
+zstd = { workspace = true }
+blake3 = { workspace = true }
+tantivy = { workspace = true }
+hnsw_rs = { workspace = true }
+bincode = { workspace = true }
+serde_bytes = { workspace = true }
+
+# Core types
+claudemem-core = { path = "../claudemem-core" }
+
+[dev-dependencies]
+tempfile = { workspace = true }
