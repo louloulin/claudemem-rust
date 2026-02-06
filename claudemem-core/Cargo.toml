@@ -17,3 +17,7 @@ tokio = { workspace = true }
 toml = { workspace = true }
 # Tempfile for tests
 tempfile = { workspace = true }
+# XML parsing for transcript parser
+quick-xml = { workspace = true }
+# Async trait support
+async-trait = "0.1"

@@ -73,3 +73,6 @@ dirs = "5.0"
 
 # Regex
 regex = "1.11"
+
+# XML parsing
+quick-xml = { version = "0.36", features = ["serialize"] }

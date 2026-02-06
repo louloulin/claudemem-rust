@@ -1670,4 +1670,5 @@ mod tests {
         assert_eq!(hooks[1].id, "medium-priority");
         assert_eq!(hooks[2].id, "low-priority");
     }
+
 }

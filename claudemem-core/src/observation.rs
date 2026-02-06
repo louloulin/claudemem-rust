@@ -19,6 +19,12 @@ pub enum ObservationType {
     AssistantMessage,
     /// System event
     SystemEvent,
+    /// Tool call (function/tool invocation)
+    ToolCall,
+    /// Tool result (function/tool response)
+    ToolResult,
+    /// Other type of observation
+    Other,
 }
 
 impl std::fmt::Display for ObservationType {
@@ -28,6 +34,9 @@ impl std::fmt::Display for ObservationType {
             Self::UserMessage => write!(f, "user_message"),
             Self::AssistantMessage => write!(f, "assistant_message"),
             Self::SystemEvent => write!(f, "system_event"),
+            Self::ToolCall => write!(f, "tool_call"),
+            Self::ToolResult => write!(f, "tool_result"),
+            Self::Other => write!(f, "other"),
         }
     }
 }

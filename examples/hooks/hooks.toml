@@ -1,0 +1,166 @@
+# Example Hooks Configuration
+#
+# This file demonstrates various hook configurations.
+# Copy this to ~/.claudemem/hooks.toml to use these hooks.
+
+# Hook: Validate input size before context assembly
+[[hooks]]
+id = "validate-input-size"
+type = "before-context"
+name = "Validate Input Size"
+description = "Ensures input doesn't exceed maximum size"
+priority = 100
+enabled = true
+
+# Hook: Check for required fields
+[[hooks]]
+id = "check-required-fields"
+type = "before-context"
+name = "Check Required Fields"
+description = "Ensures required fields are present in context"
+priority = 90
+enabled = true
+
+# Hook: Add timestamp to context
+[[hooks]]
+id = "add-timestamp"
+type = "before-context"
+name = "Add Timestamp"
+description = "Adds current timestamp to context data"
+priority = 80
+enabled = true
+
+# Hook: Summarize context after assembly
+[[hooks]]
+id = "summarize-context"
+type = "after-context"
+name = "Summarize Context"
+description = "Summarizes context if it exceeds token limit"
+priority = 100
+enabled = true
+
+# Hook: Prune old observations
+[[hooks]]
+id = "prune-old-observations"
+type = "after-context"
+name = "Prune Old Observations"
+description = "Removes observations older than specified threshold"
+priority = 90
+enabled = false
+
+# Hook: Format context for LLM
+[[hooks]]
+id = "format-context"
+type = "before-inject"
+name = "Format Context"
+description = "Formats context for LLM consumption"
+priority = 75
+enabled = true
+
+# Hook: Add metadata tags
+[[hooks]]
+id = "add-metadata"
+type = "before-inject"
+name = "Add Metadata"
+description = "Adds metadata tags to context"
+priority = 70
+enabled = true
+
+# Hook: Log injection for debugging
+[[hooks]]
+id = "log-injection"
+type = "after-inject"
+name = "Log Injection"
+description = "Logs context injections for debugging"
+priority = 10
+enabled = false
+
+# Hook: Track usage metrics
+[[hooks]]
+id = "track-metrics"
+type = "after-inject"
+name = "Track Metrics"
+description = "Tracks usage metrics and analytics"
+priority = 20
+enabled = true
+
+# Hook: Handle database errors
+[[hooks]]
+id = "database-error-handler"
+type = "on-error"
+name = "Database Error Handler"
+description = "Handles database errors with fallback"
+priority = 200
+enabled = true
+
+# Hook: Handle timeout errors
+[[hooks]]
+id = "timeout-error-handler"
+type = "on-error"
+name = "Timeout Error Handler"
+description = "Handles timeout errors with retry logic"
+priority = 150
+enabled = true
+
+# Hook: Log all errors
+[[hooks]]
+id = "error-logger"
+type = "on-error"
+name = "Error Logger"
+description = "Logs all errors to monitoring system"
+priority = 100
+enabled = true
+
+# Hook: Validate context schema
+[[hooks]]
+id = "validate-schema"
+type = "before-context"
+name = "Validate Schema"
+description = "Validates JSON schema of input data"
+priority = 95
+enabled = false
+
+# Hook: Enrich user profile
+[[hooks]]
+id = "enrich-user-profile"
+type = "after-context"
+name = "Enrich User Profile"
+description = "Adds user profile information to context"
+priority = 85
+enabled = true
+
+# Hook: Sanitize input
+[[hooks]]
+id = "sanitize-input"
+type = "before-context"
+name = "Sanitize Input"
+description = "Sanitizes user input for security"
+priority = 105
+enabled = true
+
+# Hook: Add analytics tags
+[[hooks]]
+id = "add-analytics-tags"
+type = "after-context"
+name = "Add Analytics Tags"
+description = "Adds tags for analytics and tracking"
+priority = 80
+enabled = true
+
+# Hook: Compress context
+[[hooks]]
+id = "compress-context"
+type = "before-inject"
+name = "Compress Context"
+description = "Compresses context to reduce token usage"
+priority = 60
+enabled = false
+
+# Hook: Cache result
+[[hooks]]
+id = "cache-result"
+type = "after-inject"
+name = "Cache Result"
+description = "Caches context build result"
+priority = 30
+enabled = false

@@ -14,12 +14,14 @@ Claude-Mem Rust is a high-performance Rust implementation of Claude-Mem, providi
 - [Installation Guide](user/installation.md) - Setup and installation instructions
 - [Quick Start](user/quickstart.md) - Get started in 5 minutes
 - [Configuration Reference](user/configuration.md) - Configuration options and environment variables
+- [Hooks System](user/hooks.md) - Hooks for context building lifecycle events
 - [CLI Usage Guide](user/cli.md) - Command-line interface reference
 - [Troubleshooting](user/troubleshooting.md) - Common issues and solutions
 
 ### Developer Documentation
 - [Architecture Overview](developer/architecture.md) - System design and components
 - [API Documentation](developer/api.md) - Rust API reference (rustdoc)
+- [Hooks Internals](developer/hooks-internals.md) - Hooks system architecture and implementation
 - [FFI Integration Guide](developer/ffi.md) - Node.js integration via napi-rs
 - [Contributing Guide](developer/contributing.md) - Development workflow and contribution guidelines
 - [Code Organization](developer/code-organization.md) - Project structure and module layout

@@ -6,15 +6,18 @@
 //! - Frame compression with zstd
 //! - Tantivy integration for full-text search
 //! - HNSW integration for vector search
+//! - Migration system for schema evolution
 
 pub mod header;
 pub mod wal;
 pub mod frame;
 pub mod search;
 pub mod store;
+pub mod migration;
 
 pub use header::{FileHeader, HEADER_SIZE};
 pub use wal::Wal;
 pub use frame::Frame;
 pub use search::{SearchEngine, SearchResult, SearchResultType};
 pub use store::MemStore;
+pub use migration::MigrationEngine;

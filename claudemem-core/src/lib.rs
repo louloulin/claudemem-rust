@@ -11,6 +11,8 @@ pub mod event;
 pub mod hooks;
 pub mod adapters;
 pub mod handlers;
+pub mod parsers;
+pub mod storage;
 
 pub use observation::{Observation, ObservationType, ObservationId};
 pub use summary::{Summary, SummaryId};
@@ -22,4 +24,12 @@ pub use adapters::{Adapter, AdapterError, AdapterResult, ClaudeCodeAdapter, Curs
 pub use handlers::{
     Handler, HandlerError, HandlerOutput, HandlerResult,
     UserMessageHandler, ContextBuilderHandler, SummarizeHandler, SessionInitHandler
+};
+pub use parsers::{
+    TranscriptParser, Transcript, TranscriptEvent, TranscriptMetadata, TranscriptError
+};
+pub use storage::{
+    StorageError, StorageResult,
+    ObservationStore, SessionStore, SummaryStore,
+    TimelineQuery, SearchBackend, SearchResult, SearchResultType, Storage
 };
