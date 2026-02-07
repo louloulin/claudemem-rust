@@ -12,10 +12,12 @@ pub mod lifecycle;
 pub mod memory;
 pub mod search;
 pub mod session;
+pub mod store_manager;
 pub mod types;
 
 pub use lifecycle::*;
 pub use memory::*;
 pub use search::*;
 pub use session::*;
+pub use store_manager::*;
 pub use types::*;

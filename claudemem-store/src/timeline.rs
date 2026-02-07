@@ -207,6 +207,7 @@ mod tests {
     use crate::observations::ObservationsStore;
     use crate::sessions::SessionsStore;
     use claudemem_core::{Observation, ObservationType};
+    use std::collections::HashMap;
 
     fn create_test_observation(
         id: &str,

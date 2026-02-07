@@ -310,8 +310,11 @@ if (!nativeBinding) {
   throw new Error(`Failed to load native binding`)
 }
 
-const { captureObservation, getObservation, createMemory, getMemory, deleteMemory, listMemories, searchMemories, searchVector, searchHybrid, getTimeline, createSession, getSession, endSession, listSessions, startDaemon, stopDaemon, healthCheck } = nativeBinding
+const { startDaemon, stopDaemon, healthCheck, captureObservation, getObservation, createMemory, getMemory, deleteMemory, listMemories, searchMemories, searchVector, searchHybrid, getTimeline, createSession, getSession, endSession, listSessions, getActiveSessions, initializeStore, shutdownStore } = nativeBinding
 
+module.exports.startDaemon = startDaemon
+module.exports.stopDaemon = stopDaemon
+module.exports.healthCheck = healthCheck
 module.exports.captureObservation = captureObservation
 module.exports.getObservation = getObservation
 module.exports.createMemory = createMemory
@@ -326,6 +329,6 @@ module.exports.createSession = createSession
 module.exports.getSession = getSession
 module.exports.endSession = endSession
 module.exports.listSessions = listSessions
-module.exports.startDaemon = startDaemon
-module.exports.stopDaemon = stopDaemon
-module.exports.healthCheck = healthCheck
+module.exports.getActiveSessions = getActiveSessions
+module.exports.initializeStore = initializeStore
+module.exports.shutdownStore = shutdownStore

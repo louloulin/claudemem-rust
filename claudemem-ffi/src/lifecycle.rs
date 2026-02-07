@@ -2,6 +2,7 @@
 //!
 //! Daemon start/stop and health check operations.
 
+use crate::store_manager::is_initialized;
 use crate::types::HealthStatus;
 use napi_derive::napi;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -26,7 +27,7 @@ impl DaemonState {
 
 /// Start the ClaudeMem daemon
 ///
-/// Returns the process ID (mock for now, actual implementation would spawn process)
+/// Initializes the MemStore and returns the process ID (mock for now)
 #[napi]
 pub async fn start_daemon(config_path: String) -> napi::Result<u32> {
     tracing::info!("FFI: start_daemon called with config_path={}", config_path);
@@ -38,11 +39,16 @@ pub async fn start_daemon(config_path: String) -> napi::Result<u32> {
         ));
     }
 
-    // TODO: Actual implementation would:
-    // 1. Load config from config_path
-    // 2. Initialize MemStore
-    // 3. Start HTTP server
-    // 4. Return actual PID
+    // Initialize MemStore with config path
+    // In real implementation, would load config from config_path
+    // For now, use config_path as database path
+    let db_path = if config_path.is_empty() {
+        "./claudemem.cmem".to_string()
+    } else {
+        config_path
+    };
+
+    crate::store_manager::initialize_store(db_path).await?;
 
     // Set running state
     DAEMON_STATE.running.store(true, Ordering::Relaxed);
@@ -70,11 +76,8 @@ pub async fn stop_daemon(pid: u32) -> napi::Result<()> {
         ));
     }
 
-    // TODO: Actual implementation would:
-    // 1. Verify PID matches our daemon
-    // 2. Gracefully shutdown HTTP server
-    // 3. Flush WAL
-    // 4. Close MemStore
+    // Shutdown MemStore
+    crate::store_manager::shutdown_store().await?;
 
     // Clear running state
     DAEMON_STATE.running.store(false, Ordering::Relaxed);
@@ -92,7 +95,7 @@ pub async fn health_check() -> napi::Result<HealthStatus> {
 
     let is_running = DAEMON_STATE.running.load(Ordering::Relaxed);
 
-    if !is_running {
+    if !is_running || !is_initialized() {
         return Ok(HealthStatus {
             is_healthy: false,
             uptime: 0,
@@ -108,11 +111,11 @@ pub async fn health_check() -> napi::Result<HealthStatus> {
         .as_secs();
     let uptime = now.saturating_sub(start_time);
 
-    // TODO: Actual implementation would query real statistics
+    // TODO: Query actual statistics from MemStore when APIs are available
     Ok(HealthStatus {
         is_healthy: true,
-        uptime: uptime as i64, // Convert to i64 for napi compatibility
-        active_sessions: 1,    // Mock
-        total_memories: 42,    // Mock
+        uptime: uptime as i64,
+        active_sessions: 0,
+        total_memories: 0,
     })
 }

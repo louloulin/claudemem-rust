@@ -1,11 +1,25 @@
 //! Basic test for FFI bindings
 
 const assert = require('assert');
+const path = require('path');
+const { v4: uuidv4 } = require('uuid');
+const fs = require('fs');
 
 async function test() {
+  // Create unique test database
+  const testId = uuidv4().substring(0, 8);
+  const dbPath = path.join(__dirname, `test-${testId}.cmem`);
+
+  console.log(`📁 Test database: ${dbPath}\n`);
+
+  // Cleanup before test
+  if (fs.existsSync(dbPath)) {
+    fs.unlinkSync(dbPath);
+  }
+
   try {
     const addon = require('./index.js');
-    
+
     console.log('Testing lifecycle functions...');
 
     // Test health check (should be unhealthy initially)
@@ -14,7 +28,7 @@ async function test() {
     assert.strictEqual(health.isHealthy, false);
 
     // Test start daemon
-    const pid = await addon.startDaemon('/path/to/config.cmem');
+    const pid = await addon.startDaemon(dbPath);
     console.log('Started daemon with PID:', pid);
     assert.strictEqual(typeof pid, 'number');
 
@@ -70,10 +84,25 @@ async function test() {
     const health3 = await addon.healthCheck();
     console.log('Health check after stop:', health3);
     assert.strictEqual(health3.isHealthy, false);
-    
+
+    // Cleanup test file
+    if (fs.existsSync(dbPath)) {
+      fs.unlinkSync(dbPath);
+      console.log(`\n🧹 Cleaned up test database: ${dbPath}`);
+    }
+
     console.log('\n✅ All tests passed!');
   } catch (err) {
     console.error('❌ Test failed:', err);
+
+    // Cleanup on error
+    if (fs.existsSync(dbPath)) {
+      try {
+        fs.unlinkSync(dbPath);
+      } catch (cleanupErr) {
+        // Ignore cleanup errors
+      }
+    }
     process.exit(1);
   }
 }

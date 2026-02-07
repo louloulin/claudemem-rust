@@ -91,6 +91,7 @@ pub use timeline::{ObservationEntry, TimelineSection};
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::formatters::FormatterType;
 
     #[test]
     fn test_section_context() {

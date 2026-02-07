@@ -31,5 +31,8 @@
     "build:debug": "napi build --platform",
     "prepublishOnly": "napi prepublish -t npm",
     "test": "node test.js"
+  },
+  "dependencies": {
+    "uuid": "^13.0.0"
   }
 }
