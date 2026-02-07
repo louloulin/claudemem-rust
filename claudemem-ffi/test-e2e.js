@@ -177,8 +177,8 @@ async function testWorkflow5_ConcurrentWorkflows() {
   for (let i = 0; i < 10; i++) {
     const workflow = (async (index) => {
       const sid = await createSession(`concurrent-${index}`, `Concurrent workflow ${index}`);
-      await captureObservation(sid, 'user_message', `Message ${index}`);
-      await captureObservation(sid, 'assistant_message', `Response ${index}`);
+      await captureObservation(sid, { observationType: 'user_message', content: `Message ${index}` });
+      await captureObservation(sid, { observationType: 'assistant_message', content: `Response ${index}` });
       return sid;
     })(i);
     workflows.push(workflow);

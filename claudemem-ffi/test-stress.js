@@ -45,7 +45,8 @@ async function testMassiveDataIngestion() {
   const startTime = Date.now();
   const memStart = getMemoryUsage();
 
-  const pid = await startDaemon(TEST_FILE);
+  const TEST_FILE_LOCAL = `test-stress-ingest-${uuidv4()}.cmem`;
+  const pid = await startDaemon(TEST_FILE_LOCAL);
 
   // Create sessions and capture observations in batches
   let totalObs = 0;
@@ -58,14 +59,16 @@ async function testMassiveDataIngestion() {
       const sessionIndex = i + j;
 
       batch.push((async () => {
-        const session = await createSession(`stress-project-${sessionIndex}`, `Stress test session ${sessionIndex}`);
+        const sessionId = await createSession(`stress-project-${sessionIndex}`, `Stress test session ${sessionIndex}`);
 
         // Capture multiple observations per session
         for (let k = 0; k < STRESS_CONFIG.obsPerSession; k++) {
           await captureObservation(
-            session.id,
-            k % 2 === 0 ? 'user_message' : 'assistant_message',
-            `Stress test observation ${k} in session ${sessionIndex} with some additional text to make it more realistic.`
+            sessionId,
+            {
+              observationType: k % 2 === 0 ? 'user_message' : 'assistant_message',
+              content: `Stress test observation ${k} in session ${sessionIndex} with some additional text to make it more realistic.`
+            }
           );
           totalObs++;
 
@@ -90,6 +93,7 @@ async function testMassiveDataIngestion() {
   console.log(`   ✅ Memory growth: ${memStart.heapUsed}MB → ${memEnd.heapUsed}MB (+${memEnd.heapUsed - memStart.heapUsed}MB)`);
 
   await stopDaemon(pid);
+  await new Promise(resolve => setTimeout(resolve, 100)); // Allow cleanup
 
   return { totalObs, ingestionTime, throughput, memGrowth: memEnd.heapUsed - memStart.heapUsed };
 }
@@ -98,13 +102,14 @@ async function testConcurrentReads() {
   console.log('\n🔥 Test 2: Concurrent Read Operations');
   console.log(`   Target: ${STRESS_CONFIG.concurrentOps} concurrent read operations`);
 
-  const pid = await startDaemon(TEST_FILE);
+  const TEST_FILE_LOCAL = `test-stress-read-${uuidv4()}.cmem`;
+  const pid = await startDaemon(TEST_FILE_LOCAL);
 
   // Setup: Create some data
   console.log('   Setting up test data...');
-  const session = await createSession('read-stress-test', 'Session for read stress test');
+  const sessionId = await createSession('read-stress-test', 'Session for read stress test');
   for (let i = 0; i < 50; i++) {
-    await captureObservation(session.id, 'user_message', `Read stress test message ${i}`);
+    await captureObservation(sessionId, { observationType: 'user_message', content: `Read stress test message ${i}` });
   }
 
   // Perform concurrent reads
@@ -114,7 +119,7 @@ async function testConcurrentReads() {
 
   for (let i = 0; i < STRESS_CONFIG.concurrentOps; i++) {
     operations.push(
-      getTimeline(session.id).catch(err => ({ error: err.message }))
+      getTimeline(sessionId).catch(err => ({ error: err.message }))
     );
   }
 
@@ -135,11 +140,12 @@ async function testConcurrentWrites() {
   console.log('\n🔥 Test 3: Concurrent Write Operations');
   console.log(`   Target: ${STRESS_CONFIG.concurrentOps} concurrent write operations`);
 
-  const pid = await startDaemon(TEST_FILE);
+  const TEST_FILE_LOCAL = `test-stress-write-${uuidv4()}.cmem`;
+  const pid = await startDaemon(TEST_FILE_LOCAL);
 
   // Setup: Create sessions
   console.log('   Setting up test sessions...');
-  const session = await createSession('write-stress-test', 'Session for write stress test');
+  const sessionId = await createSession('write-stress-test', 'Session for write stress test');
 
   // Perform concurrent writes
   console.log(`   Running ${STRESS_CONFIG.concurrentOps} concurrent writes...`);
@@ -149,9 +155,11 @@ async function testConcurrentWrites() {
   for (let i = 0; i < STRESS_CONFIG.concurrentOps; i++) {
     operations.push(
       captureObservation(
-        session.id,
-        'user_message',
-        `Concurrent write test message ${i} with some additional text`
+        sessionId,
+        {
+          observationType: 'user_message',
+          content: `Concurrent write test message ${i} with some additional text`
+        }
       ).catch(err => ({ error: err.message }))
     );
   }
@@ -173,16 +181,19 @@ async function testMixedWorkload() {
   console.log('\n🔥 Test 4: Mixed Workload (Read + Write + Search)');
   console.log(`   Target: ${STRESS_CONFIG.searchQueries} mixed operations`);
 
-  const pid = await startDaemon(TEST_FILE);
+  const TEST_FILE_LOCAL = `test-stress-mixed-${uuidv4()}.cmem`;
+  const pid = await startDaemon(TEST_FILE_LOCAL);
 
   // Setup: Create initial data
   console.log('   Setting up test data...');
-  const session = await createSession('mixed-workload', 'Session for mixed workload');
+  const sessionId = await createSession('mixed-workload', 'Session for mixed workload');
   for (let i = 0; i < 100; i++) {
     await captureObservation(
-      session.id,
-      i % 2 === 0 ? 'user_message' : 'assistant_message',
-      `Mixed workload test message ${i}`
+      sessionId,
+      {
+        observationType: i % 2 === 0 ? 'user_message' : 'assistant_message',
+        content: `Mixed workload test message ${i}`
+      }
     );
   }
 
@@ -197,21 +208,23 @@ async function testMixedWorkload() {
     if (opType === 0) {
       // Read operation
       operations.push(
-        getTimeline(session.id).catch(err => ({ error: err.message, type: 'read' }))
+        getTimeline(sessionId).catch(err => ({ error: err.message, type: 'read' }))
       );
     } else if (opType === 1) {
       // Write operation
       operations.push(
         captureObservation(
-          session.id,
-          'user_message',
-          `Mixed workload write ${i}`
+          sessionId,
+          {
+            observationType: 'user_message',
+            content: `Mixed workload write ${i}`
+          }
         ).catch(err => ({ error: err.message, type: 'write' }))
       );
     } else {
       // Search operation
       operations.push(
-        searchMemories(`test query ${i}`, { limit: 5 }).catch(err => ({ error: err.message, type: 'search' }))
+        searchMemories(`test query ${i}`, 5).catch(err => ({ error: err.message, type: 'search' }))
       );
     }
   }
@@ -233,7 +246,8 @@ async function testMemoryStability() {
   console.log('\n🔥 Test 5: Memory Stability Under Load');
   console.log(`   Target: Monitor memory during sustained load`);
 
-  const pid = await startDaemon(TEST_FILE);
+  const TEST_FILE_LOCAL = `test-stress-memory-${uuidv4()}.cmem`;
+  const pid = await startDaemon(TEST_FILE_LOCAL);
 
   const memReadings = [];
   const numIterations = 20;
@@ -241,21 +255,23 @@ async function testMemoryStability() {
 
   console.log(`   Running ${numIterations} iterations with ${obsPerIteration} obs each...`);
 
-  const session = await createSession('memory-stability', 'Session for memory stability test');
+  const sessionId = await createSession('memory-stability', 'Session for memory stability test');
 
   for (let i = 0; i < numIterations; i++) {
     // Perform a batch of operations
     for (let j = 0; j < obsPerIteration; j++) {
       await captureObservation(
-        session.id,
-        'user_message',
-        `Memory stability test message ${i}-${j}`
+        sessionId,
+        {
+          observationType: 'user_message',
+          content: `Memory stability test message ${i}-${j}`
+        }
       );
     }
 
     // Perform some reads and searches
-    await getTimeline(session.id);
-    await searchMemories(`stability ${i}`, { limit: 10 });
+    await getTimeline(sessionId);
+    await searchMemories(`stability ${i}`, 10);
 
     // Record memory
     const mem = getMemoryUsage();
@@ -290,24 +306,25 @@ async function testLongRunningStability() {
   console.log('\n🔥 Test 6: Long-Running Stability');
   console.log(`   Target: Sustained operation over time`);
 
-  const pid = await startDaemon(TEST_FILE);
+  const TEST_FILE_LOCAL = `test-stress-long-${uuidv4()}.cmem`;
+  const pid = await startDaemon(TEST_FILE_LOCAL);
 
   const duration = 10000; // 10 seconds
   const startTime = Date.now();
   let operationCount = 0;
   let errorCount = 0;
 
-  const session = await createSession('long-running', 'Session for long-running test');
+  const sessionId = await createSession('long-running', 'Session for long-running test');
 
   console.log(`   Running sustained operations for ${duration}ms...`);
 
   while (Date.now() - startTime < duration) {
     try {
       // Mix of operations
-      await captureObservation(session.id, 'user_message', `Long-running test ${operationCount}`);
+      await captureObservation(sessionId, { observationType: 'user_message', content: `Long-running test ${operationCount}` });
 
       if (operationCount % 10 === 0) {
-        await getTimeline(session.id);
+        await getTimeline(sessionId);
       }
 
       if (operationCount % 20 === 0) {

@@ -24,7 +24,7 @@ static STORE_STATE: OnceLock<Arc<RwLock<StoreState>>> = OnceLock::new();
 pub async fn initialize_store(db_path: String) -> napi::Result<()> {
     info!("FFI: initialize_store called with path={}", db_path);
 
-    // Check if already initialized using is_initialized for consistency
+    // Check if already initialized
     if is_initialized() {
         return Err(napi::Error::from_reason(
             "Store is already initialized".to_string(),
@@ -47,6 +47,26 @@ pub async fn initialize_store(db_path: String) -> napi::Result<()> {
         observations,
         sessions,
     };
+
+    // Check if STORE_STATE already exists but was shut down
+    if let Some(state_ref) = STORE_STATE.get() {
+        // Store exists but memstore is None (was shut down), so replace it
+        let mut writer = state_ref.write().unwrap();
+        if writer.memstore.is_none() {
+            writer.memstore = Some(MemStore::create(&db_path).map_err(|e| {
+                error!("Failed to create MemStore: {}", e);
+                napi::Error::from_reason(format!("Failed to create MemStore: {}", e))
+            })?);
+            writer.observations = ObservationsStore::new();
+            writer.sessions = SessionsStore::new();
+            info!("All stores re-initialized successfully after shutdown");
+            return Ok(());
+        } else {
+            return Err(napi::Error::from_reason(
+                "Store is already initialized".to_string(),
+            ));
+        }
+    }
 
     // Use try_set to detect if another thread initialized first
     STORE_STATE.set(Arc::new(RwLock::new(state))).map_err(|_| {
