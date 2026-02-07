@@ -1,23 +1,20 @@
 //! Benchmarks for the Context Building System
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
 use claudemem_context::{
-    ContextBuilder, ContextConfig,
-    sections::{HeaderSection, SummarySection, FooterSection},
     formatters::FormatterType,
+    sections::{FooterSection, HeaderSection, SummarySection},
     token::{TokenCalculator, TokenStrategy},
+    ContextBuilder, ContextConfig,
 };
+use criterion::{black_box, criterion_group, criterion_main, Criterion};
 
 fn benchmark_token_calculator(c: &mut Criterion) {
-    let calc = TokenCalculator::new()
-        .with_strategy(TokenStrategy::Estimated);
+    let calc = TokenCalculator::new().with_strategy(TokenStrategy::Estimated);
 
     let text = "This is a test string with about twenty tokens in it for testing.";
 
     c.bench_function("token_count_estimated", |b| {
-        b.iter(|| {
-            black_box(calc.count_tokens(black_box(text)).unwrap())
-        })
+        b.iter(|| black_box(calc.count_tokens(black_box(text)).unwrap()))
     });
 }
 
@@ -26,9 +23,7 @@ fn benchmark_formatter(c: &mut Criterion) {
     let text = "Test Heading";
 
     c.bench_function("format_heading", |b| {
-        b.iter(|| {
-            black_box(formatter.format_heading(black_box(text), 1))
-        })
+        b.iter(|| black_box(formatter.format_heading(black_box(text), 1)))
     });
 }
 
@@ -47,9 +42,7 @@ fn benchmark_context_builder(c: &mut Criterion) {
 
 fn benchmark_config_loading(c: &mut Criterion) {
     c.bench_function("config_default", |b| {
-        b.iter(|| {
-            black_box(ContextConfig::new())
-        })
+        b.iter(|| black_box(ContextConfig::new()))
     });
 }
 

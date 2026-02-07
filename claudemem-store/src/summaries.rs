@@ -7,10 +7,10 @@
 //! - Time-based queries
 //! - Observation linking
 
-use std::collections::{HashMap, HashSet};
 use anyhow::Result;
-use serde::{Deserialize, Serialize};
 use claudemem_core::Summary;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 
 /// Summary query filter
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -116,13 +116,13 @@ impl SummariesStore {
         // Index by session
         self.by_session
             .entry(session_id)
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(id.clone());
 
         // Index by project
         self.by_project
             .entry(project_clone)
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(id.clone());
 
         Ok(id)
@@ -137,11 +137,7 @@ impl SummariesStore {
     pub fn get_by_session(&self, session_id: &str) -> Vec<&StoredSummary> {
         self.by_session
             .get(session_id)
-            .map(|ids| {
-                ids.iter()
-                    .filter_map(|id| self.summaries.get(id))
-                    .collect()
-            })
+            .map(|ids| ids.iter().filter_map(|id| self.summaries.get(id)).collect())
             .unwrap_or_default()
     }
 
@@ -172,7 +168,7 @@ impl SummariesStore {
         if options.order_desc {
             results.sort_by(|a, b| b.created_at_epoch.cmp(&a.created_at_epoch));
         } else {
-            results.sort_by(|a, b| a.created_at_epoch.cmp(&b.created_at_epoch));
+            results.sort_by_key(|a| a.created_at_epoch);
         }
 
         // Apply limit
@@ -184,18 +180,14 @@ impl SummariesStore {
     }
 
     /// Get recent summaries for a project
-    pub fn get_recent_for_project(
-        &self,
-        project: &str,
-        limit: usize,
-    ) -> Vec<&StoredSummary> {
+    pub fn get_recent_for_project(&self, project: &str, limit: usize) -> Vec<&StoredSummary> {
         let mut summaries: Vec<&StoredSummary> = self
             .by_project
             .get(project)
             .map(|ids| {
                 ids.iter()
                     .filter_map(|id| self.summaries.get(id))
-                    .filter(|s| &s.project == project)
+                    .filter(|s| s.project == project)
                     .collect()
             })
             .unwrap_or_default();
@@ -244,10 +236,7 @@ impl SummariesStore {
 
         // Tag filter - must have at least one
         if !filter.tags.is_empty() {
-            let has_tag = filter
-                .tags
-                .iter()
-                .any(|t| summary.summary.tags.contains(t));
+            let has_tag = filter.tags.iter().any(|t| summary.summary.tags.contains(t));
             if !has_tag {
                 return false;
             }
@@ -256,7 +245,11 @@ impl SummariesStore {
         // Content query filter
         if let Some(query) = &filter.content_query {
             let query_lower = query.to_lowercase();
-            let content_matches = summary.summary.content.to_lowercase().contains(&query_lower);
+            let content_matches = summary
+                .summary
+                .content
+                .to_lowercase()
+                .contains(&query_lower);
             let key_points_match = summary
                 .summary
                 .key_points
@@ -291,15 +284,15 @@ impl SummariesStore {
 
     /// Count summaries by session
     pub fn count_by_session(&self, session_id: &str) -> usize {
-        self.by_session.get(session_id).map(|v| v.len()).unwrap_or(0)
+        self.by_session
+            .get(session_id)
+            .map(|v| v.len())
+            .unwrap_or(0)
     }
 
     /// Count summaries by project
     pub fn count_by_project(&self, project: &str) -> usize {
-        self.by_project
-            .get(project)
-            .map(|v| v.len())
-            .unwrap_or(0)
+        self.by_project.get(project).map(|v| v.len()).unwrap_or(0)
     }
 }
 
@@ -336,17 +329,9 @@ mod tests {
     fn test_get_by_session() {
         let mut store = SummariesStore::new();
 
-        let summary1 = Summary::new(
-            "session_1".to_string(),
-            "Content 1".to_string(),
-            vec![],
-        );
+        let summary1 = Summary::new("session_1".to_string(), "Content 1".to_string(), vec![]);
 
-        let summary2 = Summary::new(
-            "session_2".to_string(),
-            "Content 2".to_string(),
-            vec![],
-        );
+        let summary2 = Summary::new("session_2".to_string(), "Content 2".to_string(), vec![]);
 
         store
             .store(summary1, "project_1".to_string(), None, 0)
@@ -368,11 +353,7 @@ mod tests {
     fn test_get_latest_for_session() {
         let mut store = SummariesStore::new();
 
-        let summary1 = Summary::new(
-            "session_1".to_string(),
-            "First summary".to_string(),
-            vec![],
-        );
+        let summary1 = Summary::new("session_1".to_string(), "First summary".to_string(), vec![]);
 
         store
             .store(summary1, "project_1".to_string(), Some(1), 0)
@@ -400,20 +381,12 @@ mod tests {
     fn test_query_by_tag() {
         let mut store = SummariesStore::new();
 
-        let summary1 = Summary::new(
-            "session_1".to_string(),
-            "Content 1".to_string(),
-            vec![],
-        )
-        .with_tag("rust")
-        .with_tag("feature");
+        let summary1 = Summary::new("session_1".to_string(), "Content 1".to_string(), vec![])
+            .with_tag("rust")
+            .with_tag("feature");
 
-        let summary2 = Summary::new(
-            "session_1".to_string(),
-            "Content 2".to_string(),
-            vec![],
-        )
-        .with_tag("bugfix");
+        let summary2 = Summary::new("session_1".to_string(), "Content 2".to_string(), vec![])
+            .with_tag("bugfix");
 
         store
             .store(summary1, "project_1".to_string(), None, 0)
@@ -426,7 +399,9 @@ mod tests {
         let mut filter = SummaryFilter::default();
         filter.tags.push("rust".to_string());
 
-        let results = store.query(&filter, &SummaryQueryOptions::default()).unwrap();
+        let results = store
+            .query(&filter, &SummaryQueryOptions::default())
+            .unwrap();
         assert_eq!(results.len(), 1);
         assert!(results[0].summary.tags.contains(&"rust".to_string()));
     }
@@ -458,7 +433,9 @@ mod tests {
         let mut filter = SummaryFilter::default();
         filter.content_query = Some("authentication".to_string());
 
-        let results = store.query(&filter, &SummaryQueryOptions::default()).unwrap();
+        let results = store
+            .query(&filter, &SummaryQueryOptions::default())
+            .unwrap();
         assert_eq!(results.len(), 1);
         assert!(results[0].summary.content.contains("authentication"));
     }
@@ -469,11 +446,7 @@ mod tests {
 
         assert_eq!(store.count(), 0);
 
-        let summary1 = Summary::new(
-            "session_1".to_string(),
-            "Content".to_string(),
-            vec![],
-        );
+        let summary1 = Summary::new("session_1".to_string(), "Content".to_string(), vec![]);
 
         store
             .store(summary1, "project_1".to_string(), None, 0)

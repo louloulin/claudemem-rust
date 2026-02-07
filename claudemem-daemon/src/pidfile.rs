@@ -7,8 +7,8 @@
 
 use crate::error::{DaemonError, DaemonResult};
 use std::fs::{self, File};
-use std::path::{Path, PathBuf};
 use std::io::Write;
+use std::path::{Path, PathBuf};
 
 /// PID文件管理器
 pub struct PidFile {
@@ -46,7 +46,8 @@ impl PidFile {
         let content = fs::read_to_string(&self.path)
             .map_err(|e| DaemonError::PidFile(format!("Failed to read PID file: {}", e)))?;
 
-        let pid = content.trim()
+        let pid = content
+            .trim()
             .parse::<u32>()
             .map_err(|e| DaemonError::PidFile(format!("Invalid PID in file: {}", e)))?;
 
@@ -67,7 +68,7 @@ impl PidFile {
             }
 
             // 其他Unix系统,使用sysinfo检查
-            use sysinfo::{System, Pid};
+            use sysinfo::{Pid, System};
             let mut system = System::new();
             system.refresh_processes();
             Ok(system.process(Pid::from(_pid as usize)).is_some())

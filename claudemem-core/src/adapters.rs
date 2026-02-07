@@ -4,9 +4,7 @@
 //! into a common Observation format for consistent processing.
 
 use crate::observation::{Observation, ObservationType};
-use chrono::{DateTime, Utc};
 use serde_json::Value;
-use std::collections::HashMap;
 use thiserror::Error;
 
 /// Error type for adapter operations
@@ -61,10 +59,7 @@ impl CursorAdapter {
             .ok_or_else(|| AdapterError::MissingField("content".to_string()))?
             .to_string();
 
-        let role = msg
-            .get("role")
-            .and_then(|v| v.as_str())
-            .unwrap_or("user");
+        let role = msg.get("role").and_then(|v| v.as_str()).unwrap_or("user");
 
         let observation_type = match role {
             "user" => ObservationType::UserMessage,
@@ -72,13 +67,9 @@ impl CursorAdapter {
             _ => ObservationType::SystemEvent,
         };
 
-        let mut observation = Observation::new(
-            session_id.to_string(),
-            observation_type,
-            content,
-        )
-        .with_metadata("adapter", "cursor")
-        .with_metadata("role", role);
+        let mut observation = Observation::new(session_id.to_string(), observation_type, content)
+            .with_metadata("adapter", "cursor")
+            .with_metadata("role", role);
 
         if let Some(model) = msg.get("model").and_then(|v| v.as_str()) {
             observation = observation.with_metadata("model", model);
@@ -311,19 +302,16 @@ mod tests {
         let observations = adapter.parse(input, "test-session").unwrap();
 
         assert_eq!(observations.len(), 2);
-        assert_eq!(observations[0].observation_type, ObservationType::UserMessage);
         assert_eq!(
-            observations[0].content,
-            "Hello, how are you?"
+            observations[0].observation_type,
+            ObservationType::UserMessage
         );
+        assert_eq!(observations[0].content, "Hello, how are you?");
         assert_eq!(
             observations[1].observation_type,
             ObservationType::AssistantMessage
         );
-        assert_eq!(
-            observations[1].content,
-            "I'm doing well, thank you!"
-        );
+        assert_eq!(observations[1].content, "I'm doing well, thank you!");
         assert_eq!(
             observations[1].metadata.get("model"),
             Some(&"claude-3-5-sonnet".to_string())
@@ -364,7 +352,10 @@ mod tests {
         let observations = adapter.parse(input, "test-session").unwrap();
 
         assert_eq!(observations.len(), 2);
-        assert_eq!(observations[0].observation_type, ObservationType::UserMessage);
+        assert_eq!(
+            observations[0].observation_type,
+            ObservationType::UserMessage
+        );
         assert_eq!(observations[0].content.trim(), "Hello, can you help me?");
         assert_eq!(
             observations[1].observation_type,
@@ -469,8 +460,14 @@ mod tests {
         let adapter = CursorAdapter::new();
         let observations = adapter.parse(input, "test-session").unwrap();
 
-        assert_eq!(observations[0].metadata.get("adapter"), Some(&"cursor".to_string()));
-        assert_eq!(observations[0].metadata.get("role"), Some(&"user".to_string()));
+        assert_eq!(
+            observations[0].metadata.get("adapter"),
+            Some(&"cursor".to_string())
+        );
+        assert_eq!(
+            observations[0].metadata.get("role"),
+            Some(&"user".to_string())
+        );
     }
 
     #[test]

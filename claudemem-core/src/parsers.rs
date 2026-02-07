@@ -227,7 +227,10 @@ impl TranscriptParser {
     }
 
     /// Parse metadata section from XML.
-    fn parse_metadata(&self, reader: &mut Reader<&[u8]>) -> Result<TranscriptMetadata, TranscriptError> {
+    fn parse_metadata(
+        &self,
+        reader: &mut Reader<&[u8]>,
+    ) -> Result<TranscriptMetadata, TranscriptError> {
         let mut title = String::new();
         let mut date = String::new();
         let mut participants = Vec::new();
@@ -286,7 +289,10 @@ impl TranscriptParser {
     }
 
     /// Parse a single event from XML.
-    fn parse_event(&self, reader: &mut Reader<&[u8]>) -> Result<Option<TranscriptEvent>, TranscriptError> {
+    fn parse_event(
+        &self,
+        reader: &mut Reader<&[u8]>,
+    ) -> Result<Option<TranscriptEvent>, TranscriptError> {
         let mut buf = Vec::new();
         let mut current_element = String::new();
         let mut event_type = None;
@@ -370,7 +376,10 @@ impl TranscriptParser {
             }
         }
 
-        debug!("Extracted {} observations from transcript", observations.len());
+        debug!(
+            "Extracted {} observations from transcript",
+            observations.len()
+        );
 
         observations
     }
@@ -453,11 +462,7 @@ impl TranscriptParser {
             return Ok(None);
         }
 
-        let mut observation = Observation::new(
-            session_id.to_string(),
-            obs_type,
-            content,
-        );
+        let mut observation = Observation::new(session_id.to_string(), obs_type, content);
 
         // Add metadata
         for (key, value) in metadata {
@@ -496,10 +501,7 @@ impl TranscriptParser {
                 }
             }
 
-            warn!(
-                "Failed to parse timestamp '{}', using current time",
-                ts
-            );
+            warn!("Failed to parse timestamp '{}', using current time", ts);
         }
 
         Ok(Utc::now())
@@ -546,7 +548,8 @@ mod tests {
                 <date>2026-02-06T12:00:00Z</date>
             </metadata>
         </transcript>
-        "#.to_string()
+        "#
+        .to_string()
     }
 
     #[test]
@@ -646,7 +649,10 @@ mod tests {
 
         let observations = parser.extract_observations(&transcript, "session-123");
         assert_eq!(observations.len(), 1);
-        assert_eq!(observations[0].observation_type, ObservationType::UserMessage);
+        assert_eq!(
+            observations[0].observation_type,
+            ObservationType::UserMessage
+        );
         assert_eq!(observations[0].content, "Hello, world!");
         assert_eq!(observations[0].session_id, "session-123");
     }
@@ -668,10 +674,7 @@ mod tests {
         assert_eq!(observations.len(), 1);
         assert_eq!(observations[0].observation_type, ObservationType::ToolCall);
         assert!(observations[0].content.contains("search"));
-        assert_eq!(
-            observations[0].metadata.get("tool_name").unwrap(),
-            "search"
-        );
+        assert_eq!(observations[0].metadata.get("tool_name").unwrap(), "search");
         assert_eq!(
             observations[0].metadata.get("tool_call_id").unwrap(),
             "call-123"
@@ -693,7 +696,10 @@ mod tests {
 
         let observations = parser.extract_observations(&transcript, "session-123");
         assert_eq!(observations.len(), 1);
-        assert_eq!(observations[0].observation_type, ObservationType::ToolResult);
+        assert_eq!(
+            observations[0].observation_type,
+            ObservationType::ToolResult
+        );
         assert!(observations[0].content.contains("Found 10 results"));
     }
 

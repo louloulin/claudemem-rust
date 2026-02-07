@@ -1,17 +1,20 @@
 //! Context sections for modular context building
 
-use crate::error::{ContextError, Result};
-use crate::formatters::{ContextFormatter, FormatterType};
+use crate::error::Result;
+use crate::formatters::ContextFormatter;
 use crate::token::TokenCalculator;
-use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// Trait for context sections
 pub trait ContextSection: Send + Sync {
     fn name(&self) -> &str;
-    fn priority(&self) -> i32 { 0 }
+    fn priority(&self) -> i32 {
+        0
+    }
     fn build(&self, ctx: &mut SectionContext) -> Result<String>;
-    fn should_include(&self, ctx: &SectionContext) -> bool { true }
+    fn should_include(&self, _ctx: &SectionContext) -> bool {
+        true
+    }
 }
 
 /// Context passed to sections during building
@@ -75,15 +78,15 @@ impl SectionContext {
 }
 
 // Section implementations
+mod footer;
 mod header;
 mod summary;
 mod timeline;
-mod footer;
 
 pub use footer::FooterSection;
 pub use header::HeaderSection;
 pub use summary::SummarySection;
-pub use timeline::{TimelineSection, ObservationEntry};
+pub use timeline::{ObservationEntry, TimelineSection};
 
 #[cfg(test)]
 mod tests {
@@ -92,8 +95,8 @@ mod tests {
     #[test]
     fn test_section_context() {
         let formatter = FormatterType::Plain.create_formatter();
-        let mut ctx = SectionContext::new("TestProject", "session-123", formatter)
-            .with_token_budget(5000);
+        let mut ctx =
+            SectionContext::new("TestProject", "session-123", formatter).with_token_budget(5000);
 
         assert_eq!(ctx.token_budget, 5000);
 

@@ -25,10 +25,12 @@ pub const CONFIG_FILE_NAMES: &[&str] = &[
 /// Context format type
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum ContextFormat {
     /// Plain text format
     Plain,
     /// Markdown format
+    #[default]
     Markdown,
     /// ANSI-colored format (for terminal)
     Color,
@@ -36,17 +38,14 @@ pub enum ContextFormat {
     Json,
 }
 
-impl Default for ContextFormat {
-    fn default() -> Self {
-        Self::Markdown
-    }
-}
 
 /// Section ordering strategy
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum SectionOrder {
     /// Standard order: Header, Summary, Timeline, Footer
+    #[default]
     Standard,
     /// Reverse timeline order
     Reverse,
@@ -56,11 +55,6 @@ pub enum SectionOrder {
     Custom,
 }
 
-impl Default for SectionOrder {
-    fn default() -> Self {
-        Self::Standard
-    }
-}
 
 /// Timeline configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -256,6 +250,7 @@ impl ContextConfig {
 
 /// Configuration loader
 #[derive(Debug, Clone)]
+#[derive(Default)]
 pub struct ContextConfigLoader {
     /// Default configuration
     default_config: ContextConfig,
@@ -263,14 +258,6 @@ pub struct ContextConfigLoader {
     loaded_files: Vec<PathBuf>,
 }
 
-impl Default for ContextConfigLoader {
-    fn default() -> Self {
-        Self {
-            default_config: ContextConfig::default(),
-            loaded_files: Vec::new(),
-        }
-    }
-}
 
 impl ContextConfigLoader {
     /// Create a new configuration loader
@@ -297,24 +284,15 @@ impl ContextConfigLoader {
 
     /// Parse configuration from string content
     fn parse_config(&self, content: &str, source: &Path) -> Result<ContextConfig> {
-        let extension = source
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("");
+        let extension = source.extension().and_then(|e| e.to_str()).unwrap_or("");
 
         match extension {
-            "toml" => {
-                toml::from_str(content)
-                    .map_err(|e| ContextError::config(format!("TOML parse error: {}", e)))
-            }
-            "yaml" | "yml" => {
-                serde_yaml::from_str(content)
-                    .map_err(|e| ContextError::config(format!("YAML parse error: {}", e)))
-            }
-            "json" => {
-                serde_json::from_str(content)
-                    .map_err(|e| ContextError::config(format!("JSON parse error: {}", e)))
-            }
+            "toml" => toml::from_str(content)
+                .map_err(|e| ContextError::config(format!("TOML parse error: {}", e))),
+            "yaml" | "yml" => serde_yaml::from_str(content)
+                .map_err(|e| ContextError::config(format!("YAML parse error: {}", e))),
+            "json" => serde_json::from_str(content)
+                .map_err(|e| ContextError::config(format!("JSON parse error: {}", e))),
             _ => Err(ContextError::config(format!(
                 "Unsupported config file format: {}",
                 extension
@@ -422,7 +400,9 @@ fn merge_configs(base: ContextConfig, override_config: ContextConfig) -> Context
             base.session_id
         },
         section_order: override_config.section_order,
-        custom_section_order: override_config.custom_section_order.or(base.custom_section_order),
+        custom_section_order: override_config
+            .custom_section_order
+            .or(base.custom_section_order),
         timeline: override_config.timeline,
         summary: override_config.summary,
         header_footer: override_config.header_footer,

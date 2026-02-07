@@ -34,11 +34,7 @@ pub struct Summary {
 
 impl Summary {
     /// Create a new summary
-    pub fn new(
-        session_id: String,
-        content: String,
-        key_points: Vec<String>,
-    ) -> Self {
+    pub fn new(session_id: String, content: String, key_points: Vec<String>) -> Self {
         Self {
             id: Self::generate_id(),
             session_id,
@@ -73,8 +69,14 @@ impl Summary {
     pub fn matches_query(&self, query: &str) -> bool {
         let query_lower = query.to_lowercase();
         self.content.to_lowercase().contains(&query_lower)
-            || self.key_points.iter().any(|kp| kp.to_lowercase().contains(&query_lower))
-            || self.tags.iter().any(|tag| tag.to_lowercase().contains(&query_lower))
+            || self
+                .key_points
+                .iter()
+                .any(|kp| kp.to_lowercase().contains(&query_lower))
+            || self
+                .tags
+                .iter()
+                .any(|tag| tag.to_lowercase().contains(&query_lower))
     }
 }
 
@@ -87,7 +89,10 @@ mod tests {
         let summary = Summary::new(
             "session-123".to_string(),
             "User worked on authentication".to_string(),
-            vec!["Added login form".to_string(), "Fixed token handling".to_string()],
+            vec![
+                "Added login form".to_string(),
+                "Fixed token handling".to_string(),
+            ],
         );
 
         assert!(summary.id.starts_with("sum-"));

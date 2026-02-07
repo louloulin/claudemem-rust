@@ -5,10 +5,10 @@
 //! - Vector similarity search via HNSW
 //! - Reciprocal Rank Fusion (RRF) for result merging
 
-use std::path::Path;
-use std::collections::HashMap;
-use serde::{Deserialize, Serialize};
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::Path;
 
 /// Search result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -84,7 +84,10 @@ impl SearchEngine {
             let text_results = self.search_text(query, limit * 2)?;
             for (rank, result) in text_results.iter().enumerate() {
                 let score = 1.0 / (k + rank as f64 + 1.0);
-                scores.entry(result.id.clone()).and_modify(|s| *s += score).or_insert(score);
+                scores
+                    .entry(result.id.clone())
+                    .and_modify(|s| *s += score)
+                    .or_insert(score);
             }
         }
 
@@ -93,7 +96,10 @@ impl SearchEngine {
             let vec_results = self.search_vector(vec, limit * 2)?;
             for (rank, result) in vec_results.iter().enumerate() {
                 let score = 1.0 / (k + rank as f64 + 1.0);
-                scores.entry(result.id.clone()).and_modify(|s| *s += score).or_insert(score);
+                scores
+                    .entry(result.id.clone())
+                    .and_modify(|s| *s += score)
+                    .or_insert(score);
             }
         }
 

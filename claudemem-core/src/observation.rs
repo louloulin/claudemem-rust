@@ -71,11 +71,7 @@ pub struct Observation {
 
 impl Observation {
     /// Create a new observation
-    pub fn new(
-        session_id: String,
-        observation_type: ObservationType,
-        content: String,
-    ) -> Self {
+    pub fn new(session_id: String, observation_type: ObservationType, content: String) -> Self {
         Self {
             id: Self::generate_id(),
             timestamp: Utc::now(),
@@ -117,8 +113,14 @@ impl Observation {
     pub fn matches_query(&self, query: &str) -> bool {
         let query_lower = query.to_lowercase();
         self.content.to_lowercase().contains(&query_lower)
-            || self.tags.iter().any(|tag| tag.to_lowercase().contains(&query_lower))
-            || self.metadata.values().any(|v| v.to_lowercase().contains(&query_lower))
+            || self
+                .tags
+                .iter()
+                .any(|tag| tag.to_lowercase().contains(&query_lower))
+            || self
+                .metadata
+                .values()
+                .any(|v| v.to_lowercase().contains(&query_lower))
     }
 }
 

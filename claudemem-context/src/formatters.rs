@@ -1,6 +1,5 @@
 //! Context formatters for output generation
 
-use crate::error::Result;
 
 /// Formatter types
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,14 +31,24 @@ pub trait ContextFormatter: Send + Sync {
     fn format_timestamp(&self, text: &str) -> String;
     fn format_separator(&self, char: char) -> String;
     fn format_italic(&self, text: &str) -> String;
-    fn supports_metadata(&self) -> bool { true }
+    fn supports_metadata(&self) -> bool {
+        true
+    }
 }
 
 /// Plain text formatter
 pub struct PlainFormatter;
 
+impl Default for PlainFormatter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl PlainFormatter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl ContextFormatter for PlainFormatter {
@@ -88,8 +97,16 @@ impl ContextFormatter for PlainFormatter {
 /// Markdown formatter
 pub struct MarkdownFormatter;
 
+impl Default for MarkdownFormatter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MarkdownFormatter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl ContextFormatter for MarkdownFormatter {
@@ -133,8 +150,16 @@ impl ContextFormatter for MarkdownFormatter {
 /// ANSI Color formatter
 pub struct ColorFormatter;
 
+impl Default for ColorFormatter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ColorFormatter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl ContextFormatter for ColorFormatter {
@@ -183,13 +208,25 @@ impl ContextFormatter for ColorFormatter {
 /// JSON formatter
 pub struct JsonFormatter;
 
+impl Default for JsonFormatter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl JsonFormatter {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl ContextFormatter for JsonFormatter {
     fn format_heading(&self, text: &str, level: u8) -> String {
-        format!("{{\"type\":\"heading\",\"level\":{},\"text\":\"{}\"}}", level, escape_json(text))
+        format!(
+            "{{\"type\":\"heading\",\"level\":{},\"text\":\"{}\"}}",
+            level,
+            escape_json(text)
+        )
     }
 
     fn format_bullet_point(&self, text: &str) -> String {
@@ -197,7 +234,10 @@ impl ContextFormatter for JsonFormatter {
     }
 
     fn format_blockquote(&self, text: &str) -> String {
-        format!("{{\"type\":\"blockquote\",\"text\":\"{}\"}}", escape_json(text))
+        format!(
+            "{{\"type\":\"blockquote\",\"text\":\"{}\"}}",
+            escape_json(text)
+        )
     }
 
     fn format_label(&self, text: &str) -> String {
@@ -209,7 +249,10 @@ impl ContextFormatter for JsonFormatter {
     }
 
     fn format_timestamp(&self, text: &str) -> String {
-        format!("{{\"type\":\"timestamp\",\"text\":\"{}\"}}", escape_json(text))
+        format!(
+            "{{\"type\":\"timestamp\",\"text\":\"{}\"}}",
+            escape_json(text)
+        )
     }
 
     fn format_separator(&self, _char: char) -> String {

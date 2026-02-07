@@ -26,8 +26,8 @@ async fn main() -> anyhow::Result<()> {
     let port = std::env::var("CLAUDEMEM_PORT")
         .unwrap_or_else(|_| DEFAULT_PORT.to_string())
         .parse::<u16>()?;
-    let store_path = std::env::var("CLAUDEMEM_STORE")
-        .unwrap_or_else(|_| "./claudemem.cmem".to_string());
+    let store_path =
+        std::env::var("CLAUDEMEM_STORE").unwrap_or_else(|_| "./claudemem.cmem".to_string());
 
     info!("Starting ClaudeMem API server");
     info!("Host: {}", host);

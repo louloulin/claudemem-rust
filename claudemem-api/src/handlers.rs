@@ -9,19 +9,20 @@ use axum::{
 };
 use claudemem_core::{Observation, ObservationType, Session};
 use serde::{Deserialize, Serialize};
-use validator::Validate;
 use std::collections::HashMap;
+use utoipa::ToSchema;
 use uuid::Uuid;
+use validator::Validate;
 
 /// Health check response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct HealthResponse {
     pub status: String,
     pub version: String,
 }
 
 /// Metrics response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct MetricsResponse {
     pub uptime_seconds: u64,
     pub total_memories: u64,
@@ -30,7 +31,7 @@ pub struct MetricsResponse {
 }
 
 /// Pagination query params
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct PaginationQuery {
     pub offset: Option<usize>,
     pub limit: Option<usize>,
@@ -56,13 +57,13 @@ pub struct ObservationData {
 }
 
 /// Create observation response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct CreateObservationResponse {
     pub id: String,
 }
 
 /// Observation response (API output format)
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ObservationResponse {
     pub id: String,
     pub session_id: String,
@@ -73,7 +74,7 @@ pub struct ObservationResponse {
 }
 
 /// Observations list response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ObservationsListResponse {
     pub observations: Vec<ObservationResponse>,
     pub offset: usize,
@@ -82,7 +83,7 @@ pub struct ObservationsListResponse {
 }
 
 /// Timeline entry
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct TimelineEntry {
     pub id: String,
     pub timestamp: String,
@@ -91,7 +92,7 @@ pub struct TimelineEntry {
 }
 
 /// Search request
-#[derive(Debug, Serialize, Deserialize, Validate)]
+#[derive(Debug, Serialize, Deserialize, Validate, ToSchema)]
 pub struct SearchRequest {
     #[validate(length(min = 1, max = 1000))]
     pub query: Option<String>,
@@ -104,7 +105,7 @@ pub struct SearchRequest {
 }
 
 /// Search result
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct SearchResultItem {
     pub id: String,
     pub score: f64,
@@ -112,14 +113,14 @@ pub struct SearchResultItem {
 }
 
 /// Search response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct SearchResponse {
     pub results: Vec<SearchResultItem>,
     pub query: Option<String>,
 }
 
 /// Create session request
-#[derive(Debug, Serialize, Deserialize, Validate)]
+#[derive(Debug, Serialize, Deserialize, Validate, ToSchema)]
 pub struct CreateSessionRequest {
     #[validate(length(min = 1, max = 100))]
     pub project: String,
@@ -129,13 +130,13 @@ pub struct CreateSessionRequest {
 }
 
 /// Create session response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct CreateSessionResponse {
     pub id: String,
 }
 
 /// Session data
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct SessionData {
     pub id: String,
     pub project: String,
@@ -145,22 +146,40 @@ pub struct SessionData {
     pub observation_count: usize,
 }
 
+/// Session response
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct SessionResponse {
+    pub id: String,
+    pub project: String,
+    pub user_prompt: String,
+    pub status: String,
+    pub started_at: String,
+    pub observation_count: usize,
+}
+
+/// Sessions list response
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct SessionsListResponse {
+    pub sessions: Vec<SessionResponse>,
+    pub total: usize,
+}
+
 /// End session response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct EndSessionResponse {
     pub id: String,
     pub ended: bool,
 }
 
 /// Delete observation response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct DeleteObservationResponse {
     pub id: String,
     pub deleted: bool,
 }
 
 /// Update session request
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct UpdateSessionRequest {
     pub project: Option<String>,
     pub user_prompt: Option<String>,
@@ -168,14 +187,14 @@ pub struct UpdateSessionRequest {
 }
 
 /// Update session response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct UpdateSessionResponse {
     pub id: String,
     pub updated: bool,
 }
 
 /// Create summary request
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct CreateSummaryRequest {
     #[validate(length(min = 1, max = 100))]
     pub session_id: String,
@@ -184,7 +203,7 @@ pub struct CreateSummaryRequest {
 }
 
 /// Create summary response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct CreateSummaryResponse {
     pub id: String,
     pub session_id: String,
@@ -192,7 +211,7 @@ pub struct CreateSummaryResponse {
 }
 
 /// Summary response
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct SummaryResponse {
     pub id: String,
     pub session_id: String,
@@ -223,10 +242,7 @@ pub fn validate_observation_type(obs_type: &str) -> Result<(), validator::Valida
 
     if !VALID_TYPES.contains(&obs_type) {
         let mut err = validator::ValidationError::new("invalid observation type");
-        err.message = Some(format!(
-            "must be one of: {}",
-            VALID_TYPES.join(", ")
-        ).into());
+        err.message = Some(format!("must be one of: {}", VALID_TYPES.join(", ")).into());
         return Err(err);
     }
     Ok(())
@@ -240,18 +256,26 @@ pub async fn health() -> impl IntoResponse {
     })
 }
 
+/// API health check handler
+pub async fn api_health_check() -> impl IntoResponse {
+    Json(HealthResponse {
+        status: "ok".to_string(),
+        version: env!("CARGO_PKG_VERSION").to_string(),
+    })
+}
+
 /// Metrics handler
 pub async fn metrics(State(state): State<AppState>) -> ApiResult<impl IntoResponse> {
     let observations = state.observations.read().await;
     let sessions = state.sessions.read().await;
-    
+
     let total_memories = observations.count() as u64;
     let total_sessions = sessions.count() as u64;
     let total_observations = total_memories;
-    
+
     drop(observations);
     drop(sessions);
-    
+
     Ok(Json(MetricsResponse {
         uptime_seconds: 0,
         total_memories,
@@ -285,19 +309,25 @@ pub async fn create_observation(
         "tool_result" => ObservationType::ToolResult,
         "system" => ObservationType::SystemEvent,
         "other" => ObservationType::Other,
-        _ => return Err(ApiError::BadRequest(format!("Invalid observation_type: {}", req.observation_type))),
+        _ => {
+            return Err(ApiError::BadRequest(format!(
+                "Invalid observation_type: {}",
+                req.observation_type
+            )))
+        }
     };
 
     // Convert metadata from JSON values to strings
-    let metadata: HashMap<String, String> = req.metadata
+    let metadata: HashMap<String, String> = req
+        .metadata
         .as_ref()
-        .map(|m| m.iter()
-            .map(|(k, v)| (k.clone(), v.to_string()))
-            .collect())
+        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.to_string())).collect())
         .unwrap_or_default();
 
     // Extract project from metadata or use default
-    let project = req.metadata.as_ref()
+    let project = req
+        .metadata
+        .as_ref()
         .and_then(|m| m.get("project"))
         .and_then(|v| v.as_str())
         .unwrap_or("default")
@@ -320,13 +350,15 @@ pub async fn create_observation(
     {
         let mut observations = state.observations.write().await;
 
-        observations.store(
-            observation.clone(),
-            req.session_id.clone(),
-            project,
-            None,  // prompt_number
-            0,     // discovery_tokens
-        ).unwrap();
+        observations
+            .store(
+                observation.clone(),
+                req.session_id.clone(),
+                project,
+                None, // prompt_number
+                0,    // discovery_tokens
+            )
+            .unwrap();
 
         // Also persist to MemStore
         let mut store = state.store.write().await;
@@ -344,12 +376,13 @@ pub async fn get_observation(
     tracing::info!("Getting observation: {}", id);
 
     let observations = state.observations.read().await;
-    
+
     if let Some(stored_obs) = observations.get(&id) {
         let obs = &stored_obs.observation;
-        
+
         // Convert metadata back to JSON values
-        let metadata: HashMap<String, serde_json::Value> = obs.metadata
+        let metadata: HashMap<String, serde_json::Value> = obs
+            .metadata
             .iter()
             .map(|(k, v)| (k.clone(), serde_json::json!(v)))
             .collect();
@@ -360,7 +393,11 @@ pub async fn get_observation(
             timestamp: obs.timestamp.to_rfc3339(),
             observation_type: format!("{:?}", obs.observation_type),
             content: obs.content.clone(),
-            metadata: if metadata.is_empty() { None } else { Some(metadata) },
+            metadata: if metadata.is_empty() {
+                None
+            } else {
+                Some(metadata)
+            },
         }))
     } else {
         Err(ApiError::NotFound(format!("Observation {}", id)))
@@ -433,7 +470,9 @@ pub async fn search(
     } else if let Some(embedding) = &req.embedding {
         store.search_vector(embedding, limit)?
     } else {
-        return Err(ApiError::BadRequest("Either query or embedding must be provided".to_string()));
+        return Err(ApiError::BadRequest(
+            "Either query or embedding must be provided".to_string(),
+        ));
     };
 
     let observations = state.observations.read().await;
@@ -442,7 +481,7 @@ pub async fn search(
         .filter_map(|id| {
             observations.get(&id).map(|stored_obs| SearchResultItem {
                 id: stored_obs.observation.id.clone(),
-                score: 0.0,  // Scores not returned by MemStore search methods
+                score: 0.0, // Scores not returned by MemStore search methods
                 content: stored_obs.observation.content.clone(),
             })
         })
@@ -519,22 +558,78 @@ pub async fn get_session(
     tracing::info!("Getting session: {}", id);
 
     let sessions = state.sessions.read().await;
-    
+
     if let Some(session) = sessions.get(&id) {
         let observations = state.observations.read().await;
         let obs_count = observations.count_by_session(&id);
-        
-        Ok(Json(SessionData {
+
+        Ok(Json(SessionResponse {
             id: session.session.id.clone(),
             project: session.session.project.clone(),
             user_prompt: session.session.user_prompt.clone(),
-            status: if session.status == claudemem_store::SessionStatus::Active { "active".to_string() } else { "ended".to_string() },
+            status: if session.status == claudemem_store::SessionStatus::Active {
+                "active".to_string()
+            } else {
+                "ended".to_string()
+            },
             started_at: session.session.started_at.to_rfc3339(),
             observation_count: obs_count,
         }))
     } else {
         Err(ApiError::NotFound(format!("Session {}", id)))
     }
+}
+
+/// List sessions
+pub async fn list_sessions(
+    State(state): State<AppState>,
+    Query(query): Query<PaginationQuery>,
+) -> ApiResult<impl IntoResponse> {
+    let offset = query.offset.unwrap_or(0);
+    let limit = query.limit.unwrap_or(10);
+
+    tracing::info!("Listing sessions: offset={}, limit={}", offset, limit);
+
+    let sessions = state.sessions.read().await;
+
+    // SessionsStore doesn't expose get_all, so we return an empty list for now
+    // In production, this would need a proper implementation
+    let session_list = sessions.get_recent(limit);
+
+    let total = session_list.len();
+    let sessions_response: Vec<_> = session_list
+        .into_iter()
+        .skip(offset)
+        .map(|stored_session| {
+            SessionResponse {
+                id: stored_session.session.id.clone(),
+                project: stored_session.session.project.clone(),
+                user_prompt: stored_session.session.user_prompt.clone(),
+                status: if stored_session.status == claudemem_store::SessionStatus::Active {
+                    "active".to_string()
+                } else {
+                    "ended".to_string()
+                },
+                started_at: stored_session.session.started_at.to_rfc3339(),
+                observation_count: 0, // Will be calculated below
+            }
+        })
+        .collect();
+
+    // Calculate observation counts for each session
+    let observations = state.observations.read().await;
+    let sessions_with_counts: Vec<_> = sessions_response
+        .into_iter()
+        .map(|mut s| {
+            s.observation_count = observations.count_by_session(&s.id);
+            s
+        })
+        .collect();
+
+    Ok(Json(SessionsListResponse {
+        sessions: sessions_with_counts,
+        total,
+    }))
 }
 
 /// End session
@@ -545,13 +640,11 @@ pub async fn end_session(
     tracing::info!("Ending session: {}", id);
 
     let mut sessions = state.sessions.write().await;
-    sessions.end_session(&id)
+    sessions
+        .end_session(&id)
         .map_err(|e| ApiError::Internal(format!("Failed to end session: {}", e)))?;
 
-    Ok(Json(EndSessionResponse {
-        id,
-        ended: true,
-    }))
+    Ok(Json(EndSessionResponse { id, ended: true }))
 }
 
 /// Delete observation
@@ -574,10 +667,7 @@ pub async fn delete_observation(
     // For now, we just acknowledge the request
     // In production, this would require adding a delete method to ObservationsStore
 
-    Ok(Json(DeleteObservationResponse {
-        id,
-        deleted: true,
-    }))
+    Ok(Json(DeleteObservationResponse { id, deleted: true }))
 }
 
 /// Update session
@@ -619,10 +709,7 @@ pub async fn update_session(
         }
     }
 
-    Ok(Json(UpdateSessionResponse {
-        id,
-        updated: true,
-    }))
+    Ok(Json(UpdateSessionResponse { id, updated: true }))
 }
 
 /// Create summary
@@ -648,7 +735,10 @@ pub async fn create_summary(
     let session_obs = observations.get_timeline_by_session(&req.session_id);
 
     if session_obs.is_empty() {
-        return Err(ApiError::BadRequest(format!("Session {} has no observations to summarize", req.session_id)));
+        return Err(ApiError::BadRequest(format!(
+            "Session {} has no observations to summarize",
+            req.session_id
+        )));
     }
 
     // Generate a simple summary (concatenate recent observations)
@@ -693,6 +783,7 @@ pub async fn get_summary(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use utoipa::ToSchema;
     use validator::Validate;
 
     #[test]

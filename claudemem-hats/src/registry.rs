@@ -1,9 +1,9 @@
 //! Hat registry for managing available hats
 
+use super::hat::Hat;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use super::hat::Hat;
 
 /// Registry of available hats with prefix index for O(1) lookups
 pub struct HatRegistry {
@@ -25,7 +25,8 @@ impl HatRegistry {
     /// Register a hat
     pub async fn register(&self, hat: Arc<dyn Hat>) {
         let name = hat.name().to_string();
-        let subscriptions: Vec<String> = hat.subscriptions()
+        let subscriptions: Vec<String> = hat
+            .subscriptions()
             .iter()
             .map(|t| t.as_str().to_string())
             .collect();
@@ -37,7 +38,8 @@ impl HatRegistry {
         let mut index = self.prefix_index.write().await;
         for sub in subscriptions {
             let prefix = extract_prefix(&sub);
-            index.entry(prefix)
+            index
+                .entry(prefix)
                 .or_insert_with(HashSet::new)
                 .insert(name.clone());
         }
@@ -94,11 +96,13 @@ impl HatRegistry {
             id: hat.id().clone(),
             name: hat.name().to_string(),
             description: hat.description().to_string(),
-            subscriptions: hat.subscriptions()
+            subscriptions: hat
+                .subscriptions()
                 .iter()
                 .map(|t| t.as_str().to_string())
                 .collect(),
-            publishes: hat.publishes()
+            publishes: hat
+                .publishes()
                 .iter()
                 .map(|t| t.as_str().to_string())
                 .collect(),
@@ -132,10 +136,7 @@ impl Default for HatRegistry {
 
 /// Extract prefix from a topic (first segment before '.')
 fn extract_prefix(topic: &str) -> String {
-    topic.split('.')
-        .next()
-        .unwrap_or("*")
-        .to_string()
+    topic.split('.').next().unwrap_or("*").to_string()
 }
 
 /// Hat information
@@ -216,9 +217,15 @@ mod tests {
         registry.register(hat).await;
 
         // Should match all observation.* events
-        assert_eq!(registry.find_handlers("observation.captured").await.len(), 1);
+        assert_eq!(
+            registry.find_handlers("observation.captured").await.len(),
+            1
+        );
         assert_eq!(registry.find_handlers("observation.stored").await.len(), 1);
-        assert_eq!(registry.find_handlers("observation.compressed").await.len(), 1);
+        assert_eq!(
+            registry.find_handlers("observation.compressed").await.len(),
+            1
+        );
         assert_eq!(registry.find_handlers("search.request").await.len(), 0);
     }
 

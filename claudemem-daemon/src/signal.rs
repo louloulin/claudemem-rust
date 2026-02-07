@@ -99,11 +99,15 @@ impl SignalHandler {
         match ctrl_c().await {
             Ok(()) => {
                 info!("Received Ctrl+C, initiating graceful shutdown");
-                self.tx.send(DaemonSignal::Stop)
-                    .map_err(|e| DaemonError::Signal(format!("Failed to send Stop signal: {}", e)))?;
+                self.tx.send(DaemonSignal::Stop).map_err(|e| {
+                    DaemonError::Signal(format!("Failed to send Stop signal: {}", e))
+                })?;
             }
             Err(e) => {
-                return Err(DaemonError::Signal(format!("Failed to listen for Ctrl+C: {}", e)));
+                return Err(DaemonError::Signal(format!(
+                    "Failed to listen for Ctrl+C: {}",
+                    e
+                )));
             }
         }
 

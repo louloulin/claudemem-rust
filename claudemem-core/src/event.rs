@@ -164,7 +164,11 @@ mod tests {
 
     #[test]
     fn test_event_creation() {
-        let event = Event::new(Topic::new("test.event"), serde_json::json!({"key": "value"})).unwrap();
+        let event = Event::new(
+            Topic::new("test.event"),
+            serde_json::json!({"key": "value"}),
+        )
+        .unwrap();
 
         assert_eq!(event.topic.as_str(), "test.event");
         assert_eq!(event.data["key"], "value");
@@ -180,7 +184,11 @@ mod tests {
         });
 
         // Publish event
-        let event = Event::new(Topic::new("test.event"), serde_json::json!({"msg": "hello"})).unwrap();
+        let event = Event::new(
+            Topic::new("test.event"),
+            serde_json::json!({"msg": "hello"}),
+        )
+        .unwrap();
         let results = bus.publish(event).unwrap();
 
         assert_eq!(results.len(), 1);

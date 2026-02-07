@@ -3,15 +3,15 @@
 //! Handlers provide the main user-facing command interface, integrating
 //! CLI adapters with the core session/observation system and hook lifecycle.
 
-use chrono::Utc;
-use std::sync::Arc;
 use crate::{
-    observation::{Observation, ObservationType},
-    session::Session,
-    hooks::{HookRegistry, HookType, HookContext, HookResponse, HookExecutionEngine},
     adapters::Adapter,
     event::{Event, EventBus, Topic},
+    hooks::{HookExecutionEngine, HookRegistry, HookResponse, HookType},
+    observation::{Observation, ObservationType},
+    session::Session,
 };
+use chrono::Utc;
+use std::sync::Arc;
 
 /// Handler execution result
 pub type HandlerResult<T> = Result<T, HandlerError>;
@@ -135,20 +135,22 @@ impl UserMessageHandler {
 
         // Check if any hook halted execution
         if let Some(HookResponse::Halt { reason }) = summary.final_response {
-            return Err(HandlerError::HandlerFailed(
-                format!("Execution halted by hook: {}", reason)
-            ));
+            return Err(HandlerError::HandlerFailed(format!(
+                "Execution halted by hook: {}",
+                reason
+            )));
         }
 
         // Process any modified data from hooks
-        let processed_content = if let Some(HookResponse::Modified { data }) = summary.final_response {
-            data.get("content")
-                .and_then(|v| v.as_str())
-                .unwrap_or(content)
-                .to_string()
-        } else {
-            content.to_string()
-        };
+        let processed_content =
+            if let Some(HookResponse::Modified { data }) = summary.final_response {
+                data.get("content")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(content)
+                    .to_string()
+            } else {
+                content.to_string()
+            };
 
         // Execute AfterContext hooks
         engine.execute_hooks(
@@ -184,15 +186,14 @@ impl Handler for UserMessageHandler {
         .with_metadata("timestamp", Utc::now().to_rfc3339());
 
         // Publish event
-        let event = Event::new(
-            Topic::new("observation.created"),
-            &observation
-        )?;
+        let event = Event::new(Topic::new("observation.created"), &observation)?;
 
         self.event_bus.publish(event);
 
-        Ok(HandlerOutput::new(format!("Created {} observation(s)", observations.len() + 1))
-            .with_observations(vec![observation]))
+        Ok(
+            HandlerOutput::new(format!("Created {} observation(s)", observations.len() + 1))
+                .with_observations(vec![observation]),
+        )
     }
 
     fn name(&self) -> &str {
@@ -214,10 +215,7 @@ pub struct ContextBuilderHandler {
 
 impl ContextBuilderHandler {
     /// Create a new context builder handler
-    pub fn new(
-        hooks: Arc<HookRegistry>,
-        event_bus: Arc<EventBus>,
-    ) -> Self {
+    pub fn new(hooks: Arc<HookRegistry>, event_bus: Arc<EventBus>) -> Self {
         Self { hooks, event_bus }
     }
 
@@ -256,9 +254,10 @@ impl Handler for ContextBuilderHandler {
 
         // Check if any hook halted execution
         if let Some(HookResponse::Halt { reason }) = summary.final_response {
-            return Err(HandlerError::HandlerFailed(
-                format!("Context building halted: {}", reason)
-            ));
+            return Err(HandlerError::HandlerFailed(format!(
+                "Context building halted: {}",
+                reason
+            )));
         }
 
         // Build context (placeholder - would fetch observations from storage)
@@ -294,10 +293,7 @@ pub struct SummarizeHandler {
 
 impl SummarizeHandler {
     /// Create a new summarize handler
-    pub fn new(
-        hooks: Arc<HookRegistry>,
-        event_bus: Arc<EventBus>,
-    ) -> Self {
+    pub fn new(hooks: Arc<HookRegistry>, event_bus: Arc<EventBus>) -> Self {
         Self { hooks, event_bus }
     }
 }
@@ -328,7 +324,7 @@ impl Handler for SummarizeHandler {
         // Publish summary event
         let event = Event::new(
             Topic::new("summary.created"),
-            serde_json::json!({ "summary": summary, "session_id": session.id })
+            serde_json::json!({ "summary": summary, "session_id": session.id }),
         )?;
 
         self.event_bus.publish(event);
@@ -355,10 +351,7 @@ pub struct SessionInitHandler {
 
 impl SessionInitHandler {
     /// Create a new session init handler
-    pub fn new(
-        hooks: Arc<HookRegistry>,
-        event_bus: Arc<EventBus>,
-    ) -> Self {
+    pub fn new(hooks: Arc<HookRegistry>, event_bus: Arc<EventBus>) -> Self {
         Self { hooks, event_bus }
     }
 }
@@ -390,10 +383,7 @@ impl Handler for SessionInitHandler {
         )?;
 
         // Publish session created event
-        let event = Event::new(
-            Topic::new("session.created"),
-            &new_session
-        )?;
+        let event = Event::new(Topic::new("session.created"), &new_session)?;
 
         self.event_bus.publish(event);
 
@@ -429,10 +419,7 @@ mod tests {
     }
 
     fn create_test_session() -> Session {
-        Session::new(
-            "test-project".to_string(),
-            "Test prompt".to_string(),
-        )
+        Session::new("test-project".to_string(), "Test prompt".to_string())
     }
 
     #[test]
@@ -542,7 +529,9 @@ mod tests {
     #[test]
     fn test_multiple_observations_from_adapter() {
         let (hooks, event_bus) = create_test_components();
-        let adapter = Arc::new(crate::adapters::RawInputAdapter::with_type(ObservationType::ToolUse));
+        let adapter = Arc::new(crate::adapters::RawInputAdapter::with_type(
+            ObservationType::ToolUse,
+        ));
         let handler = UserMessageHandler::new(adapter, hooks, event_bus);
         let session = create_test_session();
 
@@ -553,6 +542,9 @@ mod tests {
         // The handler creates its own UserMessage observation, so we check that
         assert_eq!(output.observations.len(), 1);
         // The observation from the adapter is not added to output, only the one created by handler
-        assert_eq!(output.observations[0].observation_type, ObservationType::UserMessage);
+        assert_eq!(
+            output.observations[0].observation_type,
+            ObservationType::UserMessage
+        );
     }
 }

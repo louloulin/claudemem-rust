@@ -2,8 +2,8 @@
 //!
 //! 简单的守护进程管理CLI工具
 
-use claudemem_daemon::daemon::{Daemon, DaemonConfig};
 use anyhow::Result;
+use claudemem_daemon::daemon::{Daemon, DaemonConfig};
 
 #[tokio::main]
 async fn main() -> Result<()> {

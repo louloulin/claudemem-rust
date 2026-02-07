@@ -383,4 +383,3 @@ mod tests {
         assert_eq!(data.metadata.unwrap().len(), 100);
     }
 }
-

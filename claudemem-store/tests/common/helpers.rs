@@ -21,7 +21,9 @@ pub fn assert_approx_eq(a: f64, b: f64, epsilon: f64) {
     assert!(
         diff < epsilon,
         "Values not approximately equal: {} vs {} (diff: {})",
-        a, b, diff
+        a,
+        b,
+        diff
     );
 }
 

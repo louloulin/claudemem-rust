@@ -7,7 +7,7 @@ use tracing::info;
 
 mod import_export;
 
-use import_export::{import_from_sqlite, export_to_json};
+use import_export::{export_to_json, import_from_sqlite};
 
 #[derive(Parser)]
 #[command(name = "claudemem")]
@@ -85,7 +85,10 @@ async fn main() -> anyhow::Result<()> {
             Ok(())
         }
         Commands::Serve { port, host, store } => {
-            info!("Starting API server on {}:{} with store at {}", host, port, store);
+            info!(
+                "Starting API server on {}:{} with store at {}",
+                host, port, store
+            );
 
             // Set environment variables for the server
             std::env::set_var("CLAUDEMEM_HOST", &host);

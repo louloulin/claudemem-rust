@@ -8,14 +8,14 @@
 //! - TypeScript type definitions auto-generated
 //! - Cross-platform builds (macOS, Linux, Windows)
 
+pub mod lifecycle;
 pub mod memory;
 pub mod search;
 pub mod session;
-pub mod lifecycle;
 pub mod types;
 
+pub use lifecycle::*;
 pub use memory::*;
 pub use search::*;
 pub use session::*;
-pub use lifecycle::*;
 pub use types::*;

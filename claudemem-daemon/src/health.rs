@@ -6,8 +6,8 @@
 //! - 进程状态查询
 
 use crate::error::{DaemonError, DaemonResult};
-use sysinfo::{System, Pid};
 use std::time::Duration;
+use sysinfo::System;
 use tokio::time::interval;
 use tracing::{debug, warn};
 
@@ -70,7 +70,9 @@ impl HealthChecker {
 
         // 查找当前进程
         let pid = sysinfo::Pid::from(self.pid as usize);
-        let process = self.system.process(pid)
+        let process = self
+            .system
+            .process(pid)
             .ok_or_else(|| DaemonError::HealthCheck(format!("Process {} not found", self.pid)))?;
 
         // 获取资源使用情况
@@ -86,7 +88,7 @@ impl HealthChecker {
         let stats = HealthStats {
             pid: self.pid,
             memory_usage,
-            cpu_usage: cpu_usage as f32 / 100.0,
+            cpu_usage: cpu_usage / 100.0,
             uptime_secs,
             status,
         };
@@ -105,7 +107,10 @@ impl HealthChecker {
         let cpu_ratio = cpu / 100.0;
 
         if memory_mb > MAX_MEMORY_MB || cpu_ratio > MAX_CPU_RATIO {
-            warn!("High resource usage: memory={}MB, cpu={:.1}%", memory_mb, cpu_ratio);
+            warn!(
+                "High resource usage: memory={}MB, cpu={:.1}%",
+                memory_mb, cpu_ratio
+            );
             HealthStatus::Unhealthy
         } else if memory_mb > MAX_MEMORY_MB / 2 || cpu_ratio > MAX_CPU_RATIO / 2.0 {
             HealthStatus::Degraded
@@ -160,8 +165,7 @@ mod tests {
         let stats = checker.check().unwrap();
 
         assert_eq!(stats.pid, std::process::id());
-        assert!(stats.status == HealthStatus::Healthy ||
-                stats.status == HealthStatus::Degraded);
+        assert!(stats.status == HealthStatus::Healthy || stats.status == HealthStatus::Degraded);
         assert!(stats.uptime_secs < 10); // 应该在测试开始后很短时间内
     }
 

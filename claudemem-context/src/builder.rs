@@ -1,7 +1,7 @@
 //! Context builder for assembling context from sections
 
 use crate::config::ContextConfig;
-use crate::error::{ContextError, Result};
+use crate::error::Result;
 use crate::formatters::FormatterType;
 use crate::sections::{ContextSection, SectionContext};
 use crate::token::TokenCalculator;
@@ -50,11 +50,7 @@ impl ContextBuilder {
             crate::config::ContextFormat::Json => FormatterType::Json.create_formatter(),
         };
 
-        let mut ctx = SectionContext::new(
-            &self.config.project,
-            &self.config.session_id,
-            formatter,
-        );
+        let mut ctx = SectionContext::new(&self.config.project, &self.config.session_id, formatter);
 
         let mut output = String::new();
 
@@ -79,7 +75,7 @@ impl Default for ContextBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sections::{HeaderSection, FooterSection};
+    use crate::sections::{FooterSection, HeaderSection};
 
     #[test]
     fn test_context_builder_creation() {
@@ -96,8 +92,7 @@ mod tests {
 
     #[test]
     fn test_context_builder_add_section() {
-        let builder = ContextBuilder::new()
-            .add_section(Box::new(HeaderSection::new()));
+        let builder = ContextBuilder::new().add_section(Box::new(HeaderSection::new()));
 
         assert_eq!(builder.sections.len(), 1);
     }

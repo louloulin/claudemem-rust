@@ -7,10 +7,10 @@
 //! - Time-based queries
 //! - Batch operations
 
-use std::collections::{HashMap, HashSet};
 use anyhow::Result;
-use serde::{Deserialize, Serialize};
 use claudemem_core::Observation;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 
 /// Observation query filter
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -130,19 +130,19 @@ impl ObservationsStore {
         // Index by session
         self.by_session
             .entry(session_id)
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(id.clone());
 
         // Index by project
         self.by_project
             .entry(project)
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(id.clone());
 
         // Index by type
         self.by_type
             .entry(type_str)
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(id.clone());
 
         Ok(id)
@@ -188,7 +188,7 @@ impl ObservationsStore {
         if options.order_desc {
             results.sort_by(|a, b| b.created_at_epoch.cmp(&a.created_at_epoch));
         } else {
-            results.sort_by(|a, b| a.created_at_epoch.cmp(&b.created_at_epoch));
+            results.sort_by_key(|a| a.created_at_epoch);
         }
 
         // Apply limit
@@ -212,18 +212,14 @@ impl ObservationsStore {
     }
 
     /// Get recent observations for a project
-    pub fn get_recent_for_project(
-        &self,
-        project: &str,
-        limit: usize,
-    ) -> Vec<&StoredObservation> {
+    pub fn get_recent_for_project(&self, project: &str, limit: usize) -> Vec<&StoredObservation> {
         let mut obs: Vec<&StoredObservation> = self
             .by_project
             .get(project)
             .map(|ids| {
                 ids.iter()
                     .filter_map(|id| self.observations.get(id))
-                    .filter(|o| &o.project == project)
+                    .filter(|o| o.project == project)
                     .collect()
             })
             .unwrap_or_default();
@@ -284,10 +280,7 @@ impl ObservationsStore {
 
         // Tag filter - must have at least one
         if !filter.tags.is_empty() {
-            let has_tag = filter
-                .tags
-                .iter()
-                .any(|t| obs.observation.tags.contains(t));
+            let has_tag = filter.tags.iter().any(|t| obs.observation.tags.contains(t));
             if !has_tag {
                 return false;
             }
@@ -305,7 +298,12 @@ impl ObservationsStore {
         // Content query filter
         if let Some(query) = &filter.content_query {
             let query_lower = query.to_lowercase();
-            if !obs.observation.content.to_lowercase().contains(&query_lower) {
+            if !obs
+                .observation
+                .content
+                .to_lowercase()
+                .contains(&query_lower)
+            {
                 return false;
             }
         }
@@ -320,15 +318,15 @@ impl ObservationsStore {
 
     /// Count observations by session
     pub fn count_by_session(&self, session_id: &str) -> usize {
-        self.by_session.get(session_id).map(|v| v.len()).unwrap_or(0)
+        self.by_session
+            .get(session_id)
+            .map(|v| v.len())
+            .unwrap_or(0)
     }
 
     /// Count observations by project
     pub fn count_by_project(&self, project: &str) -> usize {
-        self.by_project
-            .get(project)
-            .map(|v| v.len())
-            .unwrap_or(0)
+        self.by_project.get(project).map(|v| v.len()).unwrap_or(0)
     }
 
     /// Count observations by type

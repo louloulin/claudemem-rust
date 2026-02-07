@@ -1,19 +1,11 @@
 //! API middleware
 
-use axum::{
-    extract::Request,
-    middleware::Next,
-    response::Response,
-    Json,
-};
-use validator::Validate;
 use super::error::{ApiError, ApiResult};
+use axum::{extract::Request, middleware::Next, response::Response, Json};
+use validator::Validate;
 
 /// Logging middleware
-pub async fn logging_middleware(
-    req: Request,
-    next: Next,
-) -> Response {
+pub async fn logging_middleware(req: Request, next: Next) -> Response {
     let method = req.method().clone();
     let uri = req.uri().clone();
     tracing::info!("{} {}", method, uri);
@@ -32,12 +24,9 @@ pub trait Validated<T: Validate> {
 
 impl<T: Validate> Validated<T> for Json<T> {
     fn validate_payload(self) -> ApiResult<T> {
-        self.0.validate()
-            .map(|_| self.0)
-            .map_err(|e| ApiError::Validation(format!(
-                "Request validation failed: {}",
-                e.to_string()
-            )))
+        self.0.validate().map(|_| self.0).map_err(|e| {
+            ApiError::Validation(format!("Request validation failed: {}", e))
+        })
     }
 }
 
@@ -130,9 +119,9 @@ mod tests {
     #[test]
     fn test_validation_multiple_errors() {
         let invalid_req = TestRequest {
-            name: "".to_string(), // Too short
+            name: "".to_string(),           // Too short
             email: "bad-email".to_string(), // Invalid format
-            age: 10, // Out of range
+            age: 10,                        // Out of range
         };
 
         let json_req = Json(invalid_req);

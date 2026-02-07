@@ -1,8 +1,8 @@
 //! Hat router for event dispatch
 
-use std::sync::Arc;
 use super::HatRegistry;
 use crate::hat::{HatInput, HatOutput};
+use std::sync::Arc;
 
 /// Router for dispatching events to hats
 pub struct HatRouter {
@@ -44,7 +44,10 @@ impl HatRouter {
         event: &str,
         data: serde_json::Value,
     ) -> anyhow::Result<HatOutput> {
-        let hat = self.registry.get(hat_name).await
+        let hat = self
+            .registry
+            .get(hat_name)
+            .await
             .ok_or_else(|| anyhow::anyhow!("Hat not found: {}", hat_name))?;
 
         let input = HatInput {
@@ -65,7 +68,11 @@ mod tests {
     #[tokio::test]
     async fn test_router() {
         let registry = Arc::new(HatRegistry::new());
-        let hat = Arc::new(BasicHat::new("test", "Test hat", vec!["test.event".to_string()]));
+        let hat = Arc::new(BasicHat::new(
+            "test",
+            "Test hat",
+            vec!["test.event".to_string()],
+        ));
         registry.register(hat).await;
 
         let router = HatRouter::new(registry);

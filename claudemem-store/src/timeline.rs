@@ -2,12 +2,11 @@
 //!
 //! Provides time-based queries for observations and sessions with pagination support.
 
-use crate::observations::{ObservationsStore, ObservationFilter, QueryOptions};
+use crate::observations::ObservationsStore;
 use crate::sessions::SessionsStore;
 use chrono::{DateTime, Utc};
+use claudemem_core::storage::StorageError;
 use claudemem_core::Observation;
-use claudemem_core::storage::{StorageError};
-use std::collections::HashMap;
 
 /// Timeline query engine
 ///
@@ -169,13 +168,8 @@ impl<'a> Timeline<'a> {
     ///
     /// # Returns
     /// Statistics including total observation count and time range
-    pub fn get_session_stats(
-        &self,
-        session_id: &str,
-    ) -> Result<SessionStats, StorageError> {
-        let count = self
-            .observations
-            .count_by_session(session_id);
+    pub fn get_session_stats(&self, session_id: &str) -> Result<SessionStats, StorageError> {
+        let count = self.observations.count_by_session(session_id);
 
         // Get all observations to find time range
         let observations = self.get_session_observations(session_id, None)?;
@@ -239,18 +233,49 @@ mod tests {
         // Create test session
         let session_id = "test-session-1";
         sessions
-            .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
+            .create_or_get(
+                session_id.to_string(),
+                "test-project".to_string(),
+                "test-prompt".to_string(),
+            )
             .unwrap();
 
         // Add observations
         let now = Utc::now();
-        let obs1 = create_test_observation("obs-1", session_id, now - chrono::Duration::seconds(30));
-        let obs2 = create_test_observation("obs-2", session_id, now - chrono::Duration::seconds(20));
-        let obs3 = create_test_observation("obs-3", session_id, now - chrono::Duration::seconds(10));
+        let obs1 =
+            create_test_observation("obs-1", session_id, now - chrono::Duration::seconds(30));
+        let obs2 =
+            create_test_observation("obs-2", session_id, now - chrono::Duration::seconds(20));
+        let obs3 =
+            create_test_observation("obs-3", session_id, now - chrono::Duration::seconds(10));
 
-        observations.store(obs1, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.store(obs2, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.store(obs3, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations
+            .store(
+                obs1,
+                session_id.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
+        observations
+            .store(
+                obs2,
+                session_id.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
+        observations
+            .store(
+                obs3,
+                session_id.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
 
         let timeline = Timeline::new(&observations, &sessions);
 
@@ -270,7 +295,11 @@ mod tests {
         // Create test session
         let session_id = "test-session-2";
         sessions
-            .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
+            .create_or_get(
+                session_id.to_string(),
+                "test-project".to_string(),
+                "test-prompt".to_string(),
+            )
             .unwrap();
 
         // Add observations
@@ -281,7 +310,15 @@ mod tests {
                 session_id,
                 now - chrono::Duration::seconds(60 - i * 10),
             );
-            observations.store(obs, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+            observations
+                .store(
+                    obs,
+                    session_id.to_string(),
+                    "test-project".to_string(),
+                    None,
+                    0,
+                )
+                .unwrap();
         }
 
         let timeline = Timeline::new(&observations, &sessions);
@@ -301,30 +338,49 @@ mod tests {
         // Create test session
         let session_id = "test-session-3";
         sessions
-            .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
+            .create_or_get(
+                session_id.to_string(),
+                "test-project".to_string(),
+                "test-prompt".to_string(),
+            )
             .unwrap();
 
         // Add observations at different times
         let now = Utc::now();
-        let obs1 = create_test_observation(
-            "obs-1",
-            session_id,
-            now - chrono::Duration::seconds(30),
-        );
-        let obs2 = create_test_observation(
-            "obs-2",
-            session_id,
-            now - chrono::Duration::seconds(20),
-        );
-        let obs3 = create_test_observation(
-            "obs-3",
-            session_id,
-            now - chrono::Duration::seconds(10),
-        );
+        let obs1 =
+            create_test_observation("obs-1", session_id, now - chrono::Duration::seconds(30));
+        let obs2 =
+            create_test_observation("obs-2", session_id, now - chrono::Duration::seconds(20));
+        let obs3 =
+            create_test_observation("obs-3", session_id, now - chrono::Duration::seconds(10));
 
-        observations.store(obs1, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.store(obs2, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.store(obs3, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations
+            .store(
+                obs1,
+                session_id.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
+        observations
+            .store(
+                obs2,
+                session_id.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
+        observations
+            .store(
+                obs3,
+                session_id.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
 
         let timeline = Timeline::new(&observations, &sessions);
 
@@ -348,8 +404,20 @@ mod tests {
         // Create multiple sessions
         let session1 = "test-session-4a";
         let session2 = "test-session-4b";
-        sessions.create_or_get(session1.to_string(), "test-project".to_string(), "test-prompt".to_string()).unwrap();
-        sessions.create_or_get(session2.to_string(), "test-project".to_string(), "test-prompt".to_string()).unwrap();
+        sessions
+            .create_or_get(
+                session1.to_string(),
+                "test-project".to_string(),
+                "test-prompt".to_string(),
+            )
+            .unwrap();
+        sessions
+            .create_or_get(
+                session2.to_string(),
+                "test-project".to_string(),
+                "test-prompt".to_string(),
+            )
+            .unwrap();
 
         // Add observations to different sessions
         let now = Utc::now();
@@ -357,9 +425,33 @@ mod tests {
         let obs2 = create_test_observation("obs-2", session2, now - chrono::Duration::seconds(20));
         let obs3 = create_test_observation("obs-3", session1, now - chrono::Duration::seconds(10));
 
-        observations.store(obs1, session1.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.store(obs2, session2.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.store(obs3, session1.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations
+            .store(
+                obs1,
+                session1.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
+        observations
+            .store(
+                obs2,
+                session2.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
+        observations
+            .store(
+                obs3,
+                session1.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
 
         let timeline = Timeline::new(&observations, &sessions);
 
@@ -376,7 +468,11 @@ mod tests {
         // Create test session
         let session_id = "test-session-5";
         sessions
-            .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
+            .create_or_get(
+                session_id.to_string(),
+                "test-project".to_string(),
+                "test-prompt".to_string(),
+            )
             .unwrap();
 
         // Add observations at different times
@@ -387,7 +483,15 @@ mod tests {
                 session_id,
                 now - chrono::Duration::seconds(60 - i * 10),
             );
-            observations.store(obs, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+            observations
+                .store(
+                    obs,
+                    session_id.to_string(),
+                    "test-project".to_string(),
+                    None,
+                    0,
+                )
+                .unwrap();
         }
 
         let timeline = Timeline::new(&observations, &sessions);
@@ -410,16 +514,38 @@ mod tests {
         // Create test session
         let session_id = "test-session-6";
         sessions
-            .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
+            .create_or_get(
+                session_id.to_string(),
+                "test-project".to_string(),
+                "test-prompt".to_string(),
+            )
             .unwrap();
 
         // Add observations
         let now = Utc::now();
-        let obs1 = create_test_observation("obs-1", session_id, now - chrono::Duration::seconds(30));
-        let obs2 = create_test_observation("obs-2", session_id, now - chrono::Duration::seconds(20));
+        let obs1 =
+            create_test_observation("obs-1", session_id, now - chrono::Duration::seconds(30));
+        let obs2 =
+            create_test_observation("obs-2", session_id, now - chrono::Duration::seconds(20));
 
-        observations.store(obs1, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
-        observations.store(obs2, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+        observations
+            .store(
+                obs1,
+                session_id.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
+        observations
+            .store(
+                obs2,
+                session_id.to_string(),
+                "test-project".to_string(),
+                None,
+                0,
+            )
+            .unwrap();
 
         let timeline = Timeline::new(&observations, &sessions);
 
@@ -439,15 +565,17 @@ mod tests {
         // Create empty session
         let session_id = "test-session-7";
         sessions
-            .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
+            .create_or_get(
+                session_id.to_string(),
+                "test-project".to_string(),
+                "test-prompt".to_string(),
+            )
             .unwrap();
 
         let timeline = Timeline::new(&observations, &sessions);
 
         // Get observations (should be empty)
-        let result = timeline
-            .get_session_observations(session_id, None)
-            .unwrap();
+        let result = timeline.get_session_observations(session_id, None).unwrap();
         assert_eq!(result.len(), 0);
 
         // Get stats
@@ -465,7 +593,11 @@ mod tests {
         // Create test session
         let session_id = "test-session-8";
         sessions
-            .create_or_get(session_id.to_string(), "test-project".to_string(), "test-prompt".to_string())
+            .create_or_get(
+                session_id.to_string(),
+                "test-project".to_string(),
+                "test-prompt".to_string(),
+            )
             .unwrap();
 
         // Add observations
@@ -476,7 +608,15 @@ mod tests {
                 session_id,
                 now - chrono::Duration::seconds(100 - i * 10),
             );
-            observations.store(obs, session_id.to_string(), "test-project".to_string(), None, 0).unwrap();
+            observations
+                .store(
+                    obs,
+                    session_id.to_string(),
+                    "test-project".to_string(),
+                    None,
+                    0,
+                )
+                .unwrap();
         }
 
         let timeline = Timeline::new(&observations, &sessions);

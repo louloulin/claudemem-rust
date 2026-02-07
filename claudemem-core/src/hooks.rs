@@ -70,8 +70,10 @@ impl HookType {
 /// Hook response - controls execution flow after hook runs
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum HookResponse {
     /// Continue with normal execution
+    #[default]
     Continue,
     /// Halt execution (stop context building)
     Halt {
@@ -116,11 +118,6 @@ impl HookResponse {
     }
 }
 
-impl Default for HookResponse {
-    fn default() -> Self {
-        Self::Continue
-    }
-}
 
 /// Hook execution context - provides data to hook functions
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -181,7 +178,9 @@ impl HookContext {
 
     /// Gets a value from the context data
     pub fn get<T: for<'de> Deserialize<'de>>(&self, key: &str) -> Option<T> {
-        self.data.get(key).and_then(|v| serde_json::from_value(v.clone()).ok())
+        self.data
+            .get(key)
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
     }
 }
 
@@ -214,12 +213,7 @@ pub struct Hook {
 
 impl Hook {
     /// Creates a new hook
-    pub fn new(
-        id: String,
-        hook_type: HookType,
-        name: String,
-        function: HookFunction,
-    ) -> Self {
+    pub fn new(id: String, hook_type: HookType, name: String, function: HookFunction) -> Self {
         Self {
             id,
             hook_type,
@@ -432,7 +426,11 @@ impl HookConfigurationManager {
     pub fn load_from_file<P: AsRef<Path>>(path: P) -> Result<HooksConfigFile> {
         let path = path.as_ref();
         let content = fs::read_to_string(path).map_err(|e| {
-            HookError::InvalidConfiguration(format!("Failed to read file {}: {}", path.display(), e))
+            HookError::InvalidConfiguration(format!(
+                "Failed to read file {}: {}",
+                path.display(),
+                e
+            ))
         })?;
 
         // Parse TOML
@@ -480,10 +478,7 @@ impl HookConfigurationManager {
 
         for entry in entries {
             let entry = entry.map_err(|e| {
-                HookError::InvalidConfiguration(format!(
-                    "Failed to read directory entry: {}",
-                    e
-                ))
+                HookError::InvalidConfiguration(format!("Failed to read directory entry: {}", e))
             })?;
 
             let file_path = entry.path();
@@ -550,10 +545,7 @@ impl HookConfigurationManager {
     }
 
     /// Registers hooks from a configuration into a registry
-    pub fn register_hooks(
-        registry: &mut HookRegistry,
-        config: &HooksConfigFile,
-    ) -> Result<usize> {
+    pub fn register_hooks(registry: &mut HookRegistry, config: &HooksConfigFile) -> Result<usize> {
         let mut registered_count = 0;
 
         for hook_config in &config.hooks {
@@ -567,9 +559,7 @@ impl HookConfigurationManager {
             )
             .with_description(
                 hook_config
-                    .description
-                    .as_ref()
-                    .map(|s| s.as_str())
+                    .description.as_deref()
                     .unwrap_or(""),
             )
             .with_priority(hook_config.priority)
@@ -841,23 +831,27 @@ mod tests {
 
         // Register hooks with different priorities
         registry
-            .register(Hook::new(
-                "hook-1".to_string(),
-                HookType::BeforeContext,
-                "Low Priority".to_string(),
-                Box::new(|_ctx| Ok(HookResponse::continue_())),
+            .register(
+                Hook::new(
+                    "hook-1".to_string(),
+                    HookType::BeforeContext,
+                    "Low Priority".to_string(),
+                    Box::new(|_ctx| Ok(HookResponse::continue_())),
+                )
+                .with_priority(1),
             )
-            .with_priority(1))
             .unwrap();
 
         registry
-            .register(Hook::new(
-                "hook-2".to_string(),
-                HookType::BeforeContext,
-                "High Priority".to_string(),
-                Box::new(|_ctx| Ok(HookResponse::continue_())),
+            .register(
+                Hook::new(
+                    "hook-2".to_string(),
+                    HookType::BeforeContext,
+                    "High Priority".to_string(),
+                    Box::new(|_ctx| Ok(HookResponse::continue_())),
+                )
+                .with_priority(10),
             )
-            .with_priority(10))
             .unwrap();
 
         let hooks = registry.get_by_type(HookType::BeforeContext);
@@ -971,33 +965,39 @@ mod tests {
         let mut registry = HookRegistry::new();
 
         registry
-            .register(Hook::new(
-                "hook-1".to_string(),
-                HookType::BeforeContext,
-                "Low Priority".to_string(),
-                Box::new(|_ctx| Ok(HookResponse::continue_())),
+            .register(
+                Hook::new(
+                    "hook-1".to_string(),
+                    HookType::BeforeContext,
+                    "Low Priority".to_string(),
+                    Box::new(|_ctx| Ok(HookResponse::continue_())),
+                )
+                .with_priority(1),
             )
-            .with_priority(1))
             .unwrap();
 
         registry
-            .register(Hook::new(
-                "hook-2".to_string(),
-                HookType::BeforeContext,
-                "High Priority".to_string(),
-                Box::new(|_ctx| Ok(HookResponse::continue_())),
+            .register(
+                Hook::new(
+                    "hook-2".to_string(),
+                    HookType::BeforeContext,
+                    "High Priority".to_string(),
+                    Box::new(|_ctx| Ok(HookResponse::continue_())),
+                )
+                .with_priority(10),
             )
-            .with_priority(10))
             .unwrap();
 
         registry
-            .register(Hook::new(
-                "hook-3".to_string(),
-                HookType::BeforeContext,
-                "Medium Priority".to_string(),
-                Box::new(|_ctx| Ok(HookResponse::continue_())),
+            .register(
+                Hook::new(
+                    "hook-3".to_string(),
+                    HookType::BeforeContext,
+                    "Medium Priority".to_string(),
+                    Box::new(|_ctx| Ok(HookResponse::continue_())),
+                )
+                .with_priority(5),
             )
-            .with_priority(5))
             .unwrap();
 
         let engine = HookExecutionEngine::new(&registry);
@@ -1136,9 +1136,7 @@ mod tests {
                     "hook-1".to_string(),
                     HookType::BeforeContext,
                     "Error Hook".to_string(),
-                    Box::new(|_ctx| {
-                        Err(HookError::ExecutionFailed("Hook failed".to_string()))
-                    }),
+                    Box::new(|_ctx| Err(HookError::ExecutionFailed("Hook failed".to_string()))),
                 )
                 .with_priority(10),
             )
@@ -1236,9 +1234,7 @@ mod tests {
                 "hook-1".to_string(),
                 HookType::BeforeContext,
                 "Modify Hook".to_string(),
-                Box::new(|_ctx| {
-                    HookResponse::modified(serde_json::json!({"modified": true}))
-                }),
+                Box::new(|_ctx| HookResponse::modified(serde_json::json!({"modified": true}))),
             ))
             .unwrap();
 
@@ -1369,7 +1365,10 @@ mod tests {
 
         let result = HookConfigurationManager::validate_config(&config);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Duplicate hook ID"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("Duplicate hook ID"));
     }
 
     #[test]
@@ -1387,7 +1386,10 @@ mod tests {
 
         let result = HookConfigurationManager::validate_config(&config);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("priority out of range"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("priority out of range"));
     }
 
     #[test]
@@ -1509,14 +1511,20 @@ mod tests {
 
         let result = HookConfigurationManager::load_from_file(temp_file.path());
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Failed to parse TOML"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("Failed to parse TOML"));
     }
 
     #[test]
     fn test_hook_config_manager_load_from_file_not_found() {
         let result = HookConfigurationManager::load_from_file("/nonexistent/file.toml");
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Failed to read file"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("Failed to read file"));
     }
 
     #[test]
@@ -1554,9 +1562,11 @@ mod tests {
         };
 
         let mut registry = HookRegistry::new();
-        let count =
-            HookConfigurationManager::register_hooks_from_multiple(&mut registry, &[config1, config2])
-                .unwrap();
+        let count = HookConfigurationManager::register_hooks_from_multiple(
+            &mut registry,
+            &[config1, config2],
+        )
+        .unwrap();
 
         assert_eq!(count, 3);
         assert!(registry.get("hook-1").is_some());
@@ -1594,8 +1604,7 @@ mod tests {
         let readme_path = temp_dir.path().join("README.md");
         fs::write(&readme_path, "This is not a config file").unwrap();
 
-        let configs =
-            HookConfigurationManager::load_from_directory(temp_dir.path()).unwrap();
+        let configs = HookConfigurationManager::load_from_directory(temp_dir.path()).unwrap();
         assert_eq!(configs.len(), 2);
 
         // Collect all hook IDs from configs (order may vary)
@@ -1670,5 +1679,4 @@ mod tests {
         assert_eq!(hooks[1].id, "medium-priority");
         assert_eq!(hooks[2].id, "low-priority");
     }
-
 }

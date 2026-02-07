@@ -5,6 +5,7 @@ use crate::error::Result;
 
 /// Header section - provides context metadata and project information
 #[derive(Debug, Clone)]
+#[derive(Default)]
 pub struct HeaderSection {
     /// Custom title
     custom_title: Option<String>,
@@ -12,14 +13,6 @@ pub struct HeaderSection {
     include_system_info: bool,
 }
 
-impl Default for HeaderSection {
-    fn default() -> Self {
-        Self {
-            custom_title: None,
-            include_system_info: false,
-        }
-    }
-}
 
 impl HeaderSection {
     /// Create a new header section
@@ -40,10 +33,7 @@ impl HeaderSection {
     }
 
     /// Format the header based on formatter type
-    fn format_header(&self,
-        ctx: &SectionContext,
-        title: &str,
-    ) -> Result<String> {
+    fn format_header(&self, ctx: &SectionContext, title: &str) -> Result<String> {
         let mut output = String::new();
 
         // Add separator line
@@ -106,9 +96,7 @@ impl ContextSection for HeaderSection {
 
     fn build(&self, ctx: &mut SectionContext) -> Result<String> {
         let title = self
-            .custom_title
-            .as_ref()
-            .map(|t| t.as_str())
+            .custom_title.as_deref()
             .unwrap_or("Claude-Mem Context");
 
         self.format_header(ctx, title)

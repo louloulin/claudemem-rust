@@ -3,7 +3,7 @@
 //! This module provides a framework for versioning and migrating .cmem files.
 //! Migrations are versioned, reversible, and idempotent.
 
-use crate::storage::error::{StorageError, StorageResult};
+use crate::storage::error::StorageError;
 use async_trait::async_trait;
 use std::fmt;
 use thiserror::Error;
@@ -164,9 +164,7 @@ impl MigrationRegistry {
         }
 
         // Insert in version order
-        let pos = self
-            .migrations
-            .partition_point(|m| m.version() < version);
+        let pos = self.migrations.partition_point(|m| m.version() < version);
         self.migrations.insert(pos, migration);
 
         Ok(())
@@ -192,13 +190,13 @@ impl MigrationRegistry {
             .migrations
             .iter()
             .position(|m| m.version() == from)
-            .ok_or_else(|| MigrationError::NotFound { version: from })?;
+            .ok_or(MigrationError::NotFound { version: from })?;
 
         let to_pos = self
             .migrations
             .iter()
             .position(|m| m.version() == to)
-            .ok_or_else(|| MigrationError::NotFound { version: to })?;
+            .ok_or(MigrationError::NotFound { version: to })?;
 
         if to_pos > from_pos {
             // Upgrade path
@@ -268,12 +266,14 @@ mod tests {
         }
 
         async fn up(&mut self) -> Result<(), MigrationError> {
-            self.applied.store(true, std::sync::atomic::Ordering::SeqCst);
+            self.applied
+                .store(true, std::sync::atomic::Ordering::SeqCst);
             Ok(())
         }
 
         async fn down(&mut self) -> Result<(), MigrationError> {
-            self.rolled_back.store(true, std::sync::atomic::Ordering::SeqCst);
+            self.rolled_back
+                .store(true, std::sync::atomic::Ordering::SeqCst);
             Ok(())
         }
     }
@@ -302,20 +302,25 @@ mod tests {
 
         // Register out of order
         registry
-            .register(Box::new(TestMigration::new(SchemaVersion::V0_1_0, "v0.1.0")))
+            .register(Box::new(TestMigration::new(
+                SchemaVersion::V0_1_0,
+                "v0.1.0",
+            )))
             .unwrap();
         registry
-            .register(Box::new(TestMigration::new(SchemaVersion::new(0, 3, 0), "v0.3.0")))
+            .register(Box::new(TestMigration::new(
+                SchemaVersion::new(0, 3, 0),
+                "v0.3.0",
+            )))
             .unwrap();
         registry
-            .register(Box::new(TestMigration::new(SchemaVersion::new(0, 2, 0), "v0.2.0")))
+            .register(Box::new(TestMigration::new(
+                SchemaVersion::new(0, 2, 0),
+                "v0.2.0",
+            )))
             .unwrap();
 
-        let versions: Vec<_> = registry
-            .all()
-            .iter()
-            .map(|m| m.version())
-            .collect();
+        let versions: Vec<_> = registry.all().iter().map(|m| m.version()).collect();
         assert_eq!(
             versions,
             vec![
@@ -330,16 +335,27 @@ mod tests {
     fn test_upgrade_path() {
         let mut registry = MigrationRegistry::new();
         registry
-            .register(Box::new(TestMigration::new(SchemaVersion::V0_1_0, "v0.1.0")))
+            .register(Box::new(TestMigration::new(
+                SchemaVersion::V0_1_0,
+                "v0.1.0",
+            )))
             .unwrap();
         registry
-            .register(Box::new(TestMigration::new(SchemaVersion::new(0, 2, 0), "v0.2.0")))
+            .register(Box::new(TestMigration::new(
+                SchemaVersion::new(0, 2, 0),
+                "v0.2.0",
+            )))
             .unwrap();
         registry
-            .register(Box::new(TestMigration::new(SchemaVersion::new(0, 3, 0), "v0.3.0")))
+            .register(Box::new(TestMigration::new(
+                SchemaVersion::new(0, 3, 0),
+                "v0.3.0",
+            )))
             .unwrap();
 
-        let path = registry.get_path(SchemaVersion::V0_1_0, SchemaVersion::new(0, 3, 0)).unwrap();
+        let path = registry
+            .get_path(SchemaVersion::V0_1_0, SchemaVersion::new(0, 3, 0))
+            .unwrap();
         assert_eq!(path.len(), 2);
         assert_eq!(path[0].version(), SchemaVersion::new(0, 2, 0));
         assert_eq!(path[1].version(), SchemaVersion::new(0, 3, 0));
@@ -349,16 +365,27 @@ mod tests {
     fn test_downgrade_path() {
         let mut registry = MigrationRegistry::new();
         registry
-            .register(Box::new(TestMigration::new(SchemaVersion::V0_1_0, "v0.1.0")))
+            .register(Box::new(TestMigration::new(
+                SchemaVersion::V0_1_0,
+                "v0.1.0",
+            )))
             .unwrap();
         registry
-            .register(Box::new(TestMigration::new(SchemaVersion::new(0, 2, 0), "v0.2.0")))
+            .register(Box::new(TestMigration::new(
+                SchemaVersion::new(0, 2, 0),
+                "v0.2.0",
+            )))
             .unwrap();
         registry
-            .register(Box::new(TestMigration::new(SchemaVersion::new(0, 3, 0), "v0.3.0")))
+            .register(Box::new(TestMigration::new(
+                SchemaVersion::new(0, 3, 0),
+                "v0.3.0",
+            )))
             .unwrap();
 
-        let path = registry.get_path(SchemaVersion::new(0, 3, 0), SchemaVersion::V0_1_0).unwrap();
+        let path = registry
+            .get_path(SchemaVersion::new(0, 3, 0), SchemaVersion::V0_1_0)
+            .unwrap();
         assert_eq!(path.len(), 2);
         assert_eq!(path[0].version(), SchemaVersion::new(0, 3, 0));
         assert_eq!(path[1].version(), SchemaVersion::new(0, 2, 0));

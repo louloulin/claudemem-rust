@@ -89,10 +89,7 @@ mod tests {
 
     #[test]
     fn test_session_end() {
-        let mut session = Session::new(
-            "myproject".to_string(),
-            "Test session".to_string(),
-        );
+        let mut session = Session::new("myproject".to_string(), "Test session".to_string());
 
         assert!(session.is_active());
 
@@ -103,10 +100,7 @@ mod tests {
 
     #[test]
     fn test_observation_count() {
-        let mut session = Session::new(
-            "myproject".to_string(),
-            "Test session".to_string(),
-        );
+        let mut session = Session::new("myproject".to_string(), "Test session".to_string());
 
         assert_eq!(session.observation_count, 0);
 

@@ -4,8 +4,8 @@
 //! All traits are async to support both synchronous (in-memory) and asynchronous
 //! (file, database) storage implementations.
 
-use crate::{Observation, Session, Summary};
 use crate::storage::error::StorageResult;
+use crate::{Observation, Session, Summary};
 use chrono::{DateTime, Utc};
 
 /// Result type from search operations
@@ -42,7 +42,10 @@ pub trait ObservationStore: Send + Sync {
     async fn get_observation(&self, id: &str) -> StorageResult<Option<Observation>>;
 
     /// List all observations for a session
-    async fn list_observations_by_session(&self, session_id: &str) -> StorageResult<Vec<Observation>>;
+    async fn list_observations_by_session(
+        &self,
+        session_id: &str,
+    ) -> StorageResult<Vec<Observation>>;
 
     /// Delete an observation by ID
     async fn delete_observation(&mut self, id: &str) -> StorageResult<()>;
@@ -134,11 +137,7 @@ pub trait SearchBackend: Send + Sync {
     /// Full-text search
     ///
     /// Returns search results sorted by relevance score.
-    async fn search_text(
-        &self,
-        query: &str,
-        limit: usize,
-    ) -> StorageResult<Vec<SearchResult>>;
+    async fn search_text(&self, query: &str, limit: usize) -> StorageResult<Vec<SearchResult>>;
 
     /// Vector similarity search
     ///

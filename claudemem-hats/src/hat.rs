@@ -34,7 +34,9 @@ pub trait Hat: Send + Sync + Debug {
 
     /// Check if this hat can handle the given event
     fn can_handle(&self, event: &str) -> bool {
-        self.subscriptions().iter().any(|sub| sub.matches_event(event))
+        self.subscriptions()
+            .iter()
+            .any(|sub| sub.matches_event(event))
     }
 
     /// Convert to Arc for registry storage

@@ -1,8 +1,8 @@
 //! Application state
 
+use claudemem_store::{MemStore, ObservationsStore, SessionsStore};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use claudemem_store::{MemStore, ObservationsStore, SessionsStore};
 
 /// Shared application state
 #[derive(Clone)]
@@ -21,7 +21,7 @@ impl AppState {
         let store = MemStore::create("./claudemem.cmem")?;
         let observations = ObservationsStore::new();
         let sessions = SessionsStore::new();
-        
+
         Ok(Self {
             store: Arc::new(RwLock::new(store)),
             observations: Arc::new(RwLock::new(observations)),
@@ -34,7 +34,7 @@ impl AppState {
         let store = MemStore::create(&path)?;
         let observations = ObservationsStore::new();
         let sessions = SessionsStore::new();
-        
+
         Ok(Self {
             store: Arc::new(RwLock::new(store)),
             observations: Arc::new(RwLock::new(observations)),
@@ -47,9 +47,9 @@ impl AppState {
         let store = MemStore::open(&path)?;
         let observations = ObservationsStore::new();
         let sessions = SessionsStore::new();
-        
+
         // TODO: Load observations and sessions from MemStore
-        
+
         Ok(Self {
             store: Arc::new(RwLock::new(store)),
             observations: Arc::new(RwLock::new(observations)),
@@ -64,8 +64,7 @@ impl Default for AppState {
         // In production, use new() or with_store_path()
         Self {
             store: Arc::new(RwLock::new(
-                MemStore::create("./claudemem.cmem")
-                    .expect("Failed to create default store"),
+                MemStore::create("./claudemem.cmem").expect("Failed to create default store"),
             )),
             observations: Arc::new(RwLock::new(ObservationsStore::new())),
             sessions: Arc::new(RwLock::new(SessionsStore::new())),

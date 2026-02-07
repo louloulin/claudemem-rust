@@ -89,7 +89,7 @@ impl Daemon {
     }
 
     /// 启动守护进程
-    pub async fn start(mut self) -> DaemonResult<()> {
+    pub async fn start(self) -> DaemonResult<()> {
         info!("Starting ClaudeMem Daemon v{}", crate::VERSION);
 
         // 写入PID文件
@@ -162,7 +162,8 @@ impl Daemon {
 
             info!("Cleanup completed");
             Ok::<(), DaemonError>(())
-        }).await;
+        })
+        .await;
 
         match shutdown_result {
             Ok(Ok(())) => {
@@ -172,7 +173,10 @@ impl Daemon {
                 error!("Shutdown error: {}", e);
             }
             Err(_) => {
-                warn!("Shutdown timed out after {} seconds", self.config.shutdown_timeout_secs);
+                warn!(
+                    "Shutdown timed out after {} seconds",
+                    self.config.shutdown_timeout_secs
+                );
             }
         }
 
@@ -196,10 +200,7 @@ impl Daemon {
         let file_prefix = &self.config.log_prefix;
 
         // 使用每日轮转的文件appender
-        let file_appender = tracing_appender::rolling::daily(
-            log_path,
-            file_prefix,
-        );
+        let file_appender = tracing_appender::rolling::daily(log_path, file_prefix);
 
         // 创建非阻塞writer
         let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
@@ -217,17 +218,20 @@ impl Daemon {
                     .with_writer(non_blocking)
                     .with_target(true)
                     .with_thread_ids(true)
-                    .with_ansi(false)
+                    .with_ansi(false),
             )
             .with(
                 fmt::layer()
                     .with_target(true)
                     .with_thread_ids(true)
-                    .with_ansi(true)
+                    .with_ansi(true),
             )
             .init();
 
-        info!("Logging configured: directory={}, prefix={}", self.config.log_dir, self.config.log_prefix);
+        info!(
+            "Logging configured: directory={}, prefix={}",
+            self.config.log_dir, self.config.log_prefix
+        );
         info!("Log rotation: daily");
 
         Ok(())

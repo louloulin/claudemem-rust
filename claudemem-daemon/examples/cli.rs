@@ -6,12 +6,12 @@
 //! - status: 查询守护进程状态
 //! - restart: 重启守护进程
 
+use anyhow::{Context, Result};
+use clap::{Parser, Subcommand};
 use claudemem_daemon::daemon::{Daemon, DaemonConfig};
 use claudemem_daemon::pidfile::PidFile;
-use anyhow::{Context, Result};
 use std::time::Duration;
 use tokio::time::sleep;
-use clap::{Parser, Subcommand};
 
 /// ClaudeMem Daemon CLI
 #[derive(Parser, Debug)]
@@ -64,18 +64,10 @@ async fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
-        Commands::Start { daemonize, config } => {
-            cmd_start(daemonize, config).await
-        }
-        Commands::Stop { force } => {
-            cmd_stop(force).await
-        }
-        Commands::Status => {
-            cmd_status().await
-        }
-        Commands::Restart { daemonize, force } => {
-            cmd_restart(daemonize, force).await
-        }
+        Commands::Start { daemonize, config } => cmd_start(daemonize, config).await,
+        Commands::Stop { force } => cmd_stop(force).await,
+        Commands::Status => cmd_status().await,
+        Commands::Restart { daemonize, force } => cmd_restart(daemonize, force).await,
     }
 }
 
@@ -103,8 +95,7 @@ async fn cmd_start(daemonize: bool, _config: Option<String>) -> Result<()> {
     }
 
     // 创建守护进程
-    let daemon = Daemon::with_config(config)
-        .context("创建守护进程失败")?;
+    let daemon = Daemon::with_config(config).context("创建守护进程失败")?;
 
     println!("✅ 守护进程创建成功");
     println!("📁 PID文件: {}", daemon.config().pid_file);
@@ -119,8 +110,7 @@ async fn cmd_start(daemonize: bool, _config: Option<String>) -> Result<()> {
     println!("\n⏳ 启动中...");
 
     // 启动守护进程 (阻塞运行)
-    daemon.start().await
-        .context("守护进程运行失败")?;
+    daemon.start().await.context("守护进程运行失败")?;
 
     Ok(())
 }
@@ -137,8 +127,7 @@ async fn cmd_stop(force: bool) -> Result<()> {
         return Ok(());
     }
 
-    let pid = pidfile.read()
-        .context("读取PID文件失败")?;
+    let pid = pidfile.read().context("读取PID文件失败")?;
 
     println!("📊 守护进程 PID: {}", pid);
 
@@ -179,8 +168,7 @@ async fn cmd_status() -> Result<()> {
         return Ok(());
     }
 
-    let pid = pidfile.read()
-        .context("读取PID文件失败")?;
+    let pid = pidfile.read().context("读取PID文件失败")?;
 
     let running = pidfile.is_process_running().unwrap_or(false);
 

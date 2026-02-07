@@ -6,8 +6,8 @@
 //! - BLAKE3 checksums
 //! - Offset and size fields for all sections
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::mem;
 
 /// Header size: 4KB
@@ -29,9 +29,9 @@ mod serde_bytes_4 {
         D: Deserializer<'de>,
     {
         let bytes: Vec<u8> = serde_bytes::deserialize(deserializer)?;
-        bytes.try_into().map_err(|_| {
-            serde::de::Error::custom("invalid byte array length (expected 4 bytes)")
-        })
+        bytes
+            .try_into()
+            .map_err(|_| serde::de::Error::custom("invalid byte array length (expected 4 bytes)"))
     }
 }
 
@@ -51,9 +51,9 @@ mod serde_bytes_32 {
         D: Deserializer<'de>,
     {
         let bytes: Vec<u8> = serde_bytes::deserialize(deserializer)?;
-        bytes.try_into().map_err(|_| {
-            serde::de::Error::custom("invalid byte array length (expected 32 bytes)")
-        })
+        bytes
+            .try_into()
+            .map_err(|_| serde::de::Error::custom("invalid byte array length (expected 32 bytes)"))
     }
 }
 
@@ -135,7 +135,10 @@ impl FileHeader {
 
         // Check version compatibility
         if self.version.0 != 0 {
-            return Err(anyhow::anyhow!("Unsupported major version: {}", self.version.0));
+            return Err(anyhow::anyhow!(
+                "Unsupported major version: {}",
+                self.version.0
+            ));
         }
 
         Ok(())

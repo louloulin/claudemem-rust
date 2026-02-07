@@ -1,7 +1,7 @@
 //! Timeline section for displaying observations in chronological order
 
 use super::{ContextSection, SectionContext};
-use crate::error::{ContextError, Result};
+use crate::error::Result;
 use chrono::{DateTime, Utc};
 use std::collections::HashMap;
 
@@ -208,7 +208,7 @@ impl ContextSection for TimelineSection {
         if self.reverse_order {
             sorted_obs.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
         } else {
-            sorted_obs.sort_by(|a, b| a.timestamp.cmp(&b.timestamp));
+            sorted_obs.sort_by_key(|a| a.timestamp);
         }
 
         // Apply limit
@@ -223,12 +223,10 @@ impl ContextSection for TimelineSection {
         // Show truncation notice if needed
         let total_obs = limited_obs.len();
         if total_obs >= self.max_observations {
-            output.push_str(&ctx.formatter.format_italic(
-                &format!(
-                    "... ({} more observations not shown)",
-                    total_obs.saturating_sub(self.max_observations)
-                )
-            ));
+            output.push_str(&ctx.formatter.format_italic(&format!(
+                "... ({} more observations not shown)",
+                total_obs.saturating_sub(self.max_observations)
+            )));
             output.push('\n');
         }
 
@@ -246,18 +244,14 @@ impl ContextSection for TimelineSection {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::formatters::{FormatterType, ContextFormatter};
+    use crate::formatters::{ContextFormatter, FormatterType};
 
     fn create_test_formatter() -> Box<dyn ContextFormatter> {
         FormatterType::Plain.create_formatter()
     }
 
     fn create_test_context() -> SectionContext {
-        SectionContext::new(
-            "TestProject",
-            "session-123",
-            create_test_formatter(),
-        )
+        SectionContext::new("TestProject", "session-123", create_test_formatter())
     }
 
     #[test]
@@ -274,15 +268,10 @@ mod tests {
 
     #[test]
     fn test_observation_entry_creation() {
-        let entry = ObservationEntry::new(
-            "obs-123",
-            Utc::now(),
-            "ToolUse",
-            "Read file content",
-        )
-        .with_metadata("tool", "Read")
-        .with_metadata("file", "main.rs")
-        .with_tag("debugging");
+        let entry = ObservationEntry::new("obs-123", Utc::now(), "ToolUse", "Read file content")
+            .with_metadata("tool", "Read")
+            .with_metadata("file", "main.rs")
+            .with_tag("debugging");
 
         assert_eq!(entry.id, "obs-123");
         assert_eq!(entry.obs_type, "ToolUse");

@@ -3,33 +3,34 @@
 //! This crate provides the foundational data structures and traits for the Claude-Mem system,
 //! including observations, summaries, sessions, and memory types.
 
-pub mod observation;
-pub mod summary;
-pub mod session;
-pub mod memory;
-pub mod event;
-pub mod hooks;
 pub mod adapters;
+pub mod event;
 pub mod handlers;
+pub mod hooks;
+pub mod memory;
+pub mod observation;
 pub mod parsers;
+pub mod session;
 pub mod storage;
+pub mod summary;
 
-pub use observation::{Observation, ObservationType, ObservationId};
-pub use summary::{Summary, SummaryId};
-pub use session::{Session, SessionId};
-pub use memory::{Memory, MemoryType};
+pub use adapters::{
+    Adapter, AdapterError, AdapterResult, ClaudeCodeAdapter, CursorAdapter, RawInputAdapter,
+};
 pub use event::{Event, EventBus, Topic};
-pub use hooks::{Hook, HookContext, HookError, HookRegistry, HookResponse, HookType, Result};
-pub use adapters::{Adapter, AdapterError, AdapterResult, ClaudeCodeAdapter, CursorAdapter, RawInputAdapter};
 pub use handlers::{
-    Handler, HandlerError, HandlerOutput, HandlerResult,
-    UserMessageHandler, ContextBuilderHandler, SummarizeHandler, SessionInitHandler
+    ContextBuilderHandler, Handler, HandlerError, HandlerOutput, HandlerResult, SessionInitHandler,
+    SummarizeHandler, UserMessageHandler,
 };
+pub use hooks::{Hook, HookContext, HookError, HookRegistry, HookResponse, HookType, Result};
+pub use memory::{Memory, MemoryType};
+pub use observation::{Observation, ObservationId, ObservationType};
 pub use parsers::{
-    TranscriptParser, Transcript, TranscriptEvent, TranscriptMetadata, TranscriptError
+    Transcript, TranscriptError, TranscriptEvent, TranscriptMetadata, TranscriptParser,
 };
+pub use session::{Session, SessionId};
 pub use storage::{
-    StorageError, StorageResult,
-    ObservationStore, SessionStore, SummaryStore,
-    TimelineQuery, SearchBackend, SearchResult, SearchResultType, Storage
+    ObservationStore, SearchBackend, SearchResult, SearchResultType, SessionStore, Storage,
+    StorageError, StorageResult, SummaryStore, TimelineQuery,
 };
+pub use summary::{Summary, SummaryId};

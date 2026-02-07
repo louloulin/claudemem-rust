@@ -7,10 +7,10 @@
 //! - Memory session ID tracking
 //! - Time-based queries
 
-use std::collections::HashMap;
 use anyhow::Result;
-use serde::{Deserialize, Serialize};
 use claudemem_core::Session;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 /// Session status
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,7 +89,7 @@ pub struct SessionsStore {
     sessions: HashMap<String, StoredSession>,
     by_project: HashMap<String, Vec<String>>,
     by_content_session: HashMap<String, String>, // content_session_id -> session_id
-    by_memory_session: HashMap<String, String>,   // memory_session_id -> session_id
+    by_memory_session: HashMap<String, String>,  // memory_session_id -> session_id
 }
 
 impl SessionsStore {
@@ -141,7 +141,7 @@ impl SessionsStore {
         // Index by project
         self.by_project
             .entry(project)
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(session_id.clone());
 
         // Index by content session ID
@@ -196,11 +196,7 @@ impl SessionsStore {
     pub fn get_by_project(&self, project: &str) -> Vec<&StoredSession> {
         self.by_project
             .get(project)
-            .map(|ids| {
-                ids.iter()
-                    .filter_map(|id| self.sessions.get(id))
-                    .collect()
-            })
+            .map(|ids| ids.iter().filter_map(|id| self.sessions.get(id)).collect())
             .unwrap_or_default()
     }
 
@@ -236,7 +232,7 @@ impl SessionsStore {
         if options.order_desc {
             results.sort_by(|a, b| b.created_at_epoch.cmp(&a.created_at_epoch));
         } else {
-            results.sort_by(|a, b| a.created_at_epoch.cmp(&b.created_at_epoch));
+            results.sort_by_key(|a| a.created_at_epoch);
         }
 
         // Apply limit
@@ -248,11 +244,7 @@ impl SessionsStore {
     }
 
     /// Get recent sessions for a project
-    pub fn get_recent_for_project(
-        &self,
-        project: &str,
-        limit: usize,
-    ) -> Vec<&StoredSession> {
+    pub fn get_recent_for_project(&self, project: &str, limit: usize) -> Vec<&StoredSession> {
         let mut sessions = self.get_by_project(project);
         sessions.sort_by_key(|s| s.created_at_epoch);
         sessions.reverse();
@@ -287,7 +279,12 @@ impl SessionsStore {
             .by_content_session
             .get(content_session_id)
             .cloned()
-            .ok_or_else(|| anyhow::anyhow!("Session not found for content_session_id: {}", content_session_id))?;
+            .ok_or_else(|| {
+                anyhow::anyhow!(
+                    "Session not found for content_session_id: {}",
+                    content_session_id
+                )
+            })?;
 
         self.end_session(&session_id)
     }
@@ -368,10 +365,7 @@ impl SessionsStore {
 
     /// Count sessions by project
     pub fn count_by_project(&self, project: &str) -> usize {
-        self.by_project
-            .get(project)
-            .map(|v| v.len())
-            .unwrap_or(0)
+        self.by_project.get(project).map(|v| v.len()).unwrap_or(0)
     }
 
     /// Count active sessions by project
@@ -472,7 +466,9 @@ mod tests {
             .update_memory_session_id("content_session_1", "memory_session_123".to_string())
             .unwrap();
 
-        let session = store.get_by_content_session_id("content_session_1").unwrap();
+        let session = store
+            .get_by_content_session_id("content_session_1")
+            .unwrap();
         assert_eq!(
             session.session.memory_session_id,
             Some("memory_session_123".to_string())

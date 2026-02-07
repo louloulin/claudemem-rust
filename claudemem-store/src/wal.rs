@@ -2,10 +2,10 @@
 //!
 //! Provides durable, append-only log for crash recovery.
 
-use std::path::{Path, PathBuf};
+use serde::{Deserialize, Serialize};
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
-use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 use tracing::{debug, info};
 
 /// WAL entry
@@ -58,7 +58,11 @@ impl Wal {
         }
 
         info!("WAL opened at {:?}, next_seq={}", path, next_seq);
-        Ok(Self { path, file, next_seq })
+        Ok(Self {
+            path,
+            file,
+            next_seq,
+        })
     }
 
     /// Append an entry to the WAL
@@ -122,7 +126,13 @@ mod tests {
         let wal_path = dir.path().join("test.wal");
 
         let mut wal = Wal::open(&wal_path).unwrap();
-        wal.append(WalEntryType::Frame { id: "test-1".to_string() }, b"data".to_vec()).unwrap();
+        wal.append(
+            WalEntryType::Frame {
+                id: "test-1".to_string(),
+            },
+            b"data".to_vec(),
+        )
+        .unwrap();
         wal.append(WalEntryType::Commit, vec![]).unwrap();
 
         let entries = wal.replay().unwrap();

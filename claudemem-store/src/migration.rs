@@ -40,7 +40,11 @@ impl MigrationEngine {
 
         // Extract schema version from file version
         // For now, we use the file version as the schema version
-        Ok(SchemaVersion::new(header.version.0, header.version.1, header.version.2))
+        Ok(SchemaVersion::new(
+            header.version.0,
+            header.version.1,
+            header.version.2,
+        ))
     }
 
     /// Get the target schema version (latest registered migration)
@@ -155,15 +159,12 @@ impl MigrationEngine {
         use std::fs::File;
         use std::io::Read;
 
-        let mut file = File::open(path).map_err(|e| MigrationError::Failed(format!(
-            "Failed to open file: {}",
-            e
-        )))?;
+        let mut file = File::open(path)
+            .map_err(|e| MigrationError::Failed(format!("Failed to open file: {}", e)))?;
 
         let mut header_data = vec![0u8; crate::HEADER_SIZE];
-        file.read_exact(&mut header_data).map_err(|e| {
-            MigrationError::Failed(format!("Failed to read header: {}", e))
-        })?;
+        file.read_exact(&mut header_data)
+            .map_err(|e| MigrationError::Failed(format!("Failed to read header: {}", e)))?;
 
         FileHeader::decode(&header_data)
             .map_err(|e| MigrationError::Failed(format!("Failed to decode header: {}", e)))

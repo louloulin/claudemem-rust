@@ -24,7 +24,9 @@ pub mod token;
 pub use builder::ContextBuilder;
 pub use config::{ContextConfig, ContextConfigLoader};
 pub use error::{ContextError, Result};
-pub use formatters::{ColorFormatter, ContextFormatter, FormatterType, MarkdownFormatter, PlainFormatter};
+pub use formatters::{
+    ColorFormatter, ContextFormatter, FormatterType, MarkdownFormatter, PlainFormatter,
+};
 pub use sections::{ContextSection, FooterSection, HeaderSection, SummarySection, TimelineSection};
 pub use token::TokenCalculator;
 

@@ -1,8 +1,8 @@
 // Performance benchmarks for claudemem
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion, BenchmarkId};
-use claudemem_store::MemStore;
 use claudemem_core::Memory;
+use claudemem_store::MemStore;
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
 use tempfile::TempDir;
 
 fn bench_store_memory(c: &mut Criterion) {
@@ -70,5 +70,10 @@ fn bench_startup_time(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, bench_store_memory, bench_search, bench_startup_time);
+criterion_group!(
+    benches,
+    bench_store_memory,
+    bench_search,
+    bench_startup_time
+);
 criterion_main!(benches);

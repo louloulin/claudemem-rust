@@ -6,13 +6,13 @@
 //! - Frame compression
 //! - Search indices (Tantivy + HNSW)
 
-use std::path::{Path, PathBuf};
+use anyhow::Result;
 use std::fs::File;
 use std::io::{BufReader, Read};
-use anyhow::Result;
-use tracing::{info, debug, warn};
+use std::path::{Path, PathBuf};
+use tracing::{debug, info, warn};
 
-use crate::{FileHeader, HEADER_SIZE, Wal, Frame, SearchEngine};
+use crate::{FileHeader, Frame, SearchEngine, Wal, HEADER_SIZE};
 use claudemem_core::{Memory, Observation, Session, Summary};
 
 /// Main storage engine for .cmem files
@@ -139,7 +139,12 @@ impl MemStore {
         let _frame = Frame::compress(&data, 3)?;
 
         // Write to WAL
-        self.wal.append(crate::wal::WalEntryType::Frame { id: memory.id.clone() }, vec![])?;
+        self.wal.append(
+            crate::wal::WalEntryType::Frame {
+                id: memory.id.clone(),
+            },
+            vec![],
+        )?;
         self.wal.append(crate::wal::WalEntryType::Commit, vec![])?;
 
         // Write to data segment (simplified - would use proper offset management)
@@ -178,9 +183,15 @@ impl MemStore {
         embedding: Option<&[f32]>,
         limit: usize,
     ) -> Result<Vec<String>> {
-        debug!("Hybrid search: text={:?}, vec_dim={:?}, limit={}",
-               text_query, embedding.map(|e| e.len()), limit);
-        let results = self.search.search_hybrid(text_query, embedding, limit, 60.0)?;
+        debug!(
+            "Hybrid search: text={:?}, vec_dim={:?}, limit={}",
+            text_query,
+            embedding.map(|e| e.len()),
+            limit
+        );
+        let results = self
+            .search
+            .search_hybrid(text_query, embedding, limit, 60.0)?;
         Ok(results.into_iter().map(|r| r.id).collect())
     }
 
@@ -207,7 +218,9 @@ impl MemStore {
 
         // Write to WAL
         self.wal.append(
-            crate::wal::WalEntryType::Frame { id: format!("session:{}", session.id) },
+            crate::wal::WalEntryType::Frame {
+                id: format!("session:{}", session.id),
+            },
             data,
         )?;
         self.wal.append(crate::wal::WalEntryType::Commit, vec![])?;
@@ -227,7 +240,9 @@ impl MemStore {
 
         // Write to WAL
         self.wal.append(
-            crate::wal::WalEntryType::Frame { id: format!("observation:{}", observation.id) },
+            crate::wal::WalEntryType::Frame {
+                id: format!("observation:{}", observation.id),
+            },
             data,
         )?;
         self.wal.append(crate::wal::WalEntryType::Commit, vec![])?;
@@ -244,7 +259,9 @@ impl MemStore {
 
         // Write to WAL
         self.wal.append(
-            crate::wal::WalEntryType::Frame { id: format!("summary:{}", summary.id) },
+            crate::wal::WalEntryType::Frame {
+                id: format!("summary:{}", summary.id),
+            },
             data,
         )?;
         self.wal.append(crate::wal::WalEntryType::Commit, vec![])?;
@@ -303,11 +320,7 @@ mod tests {
 
         let mut store = MemStore::create(&path).unwrap();
 
-        let memory = Memory::new(
-            MemoryType::Pattern,
-            "Test content".to_string(),
-            vec![],
-        );
+        let memory = Memory::new(MemoryType::Pattern, "Test content".to_string(), vec![]);
 
         let id = store.store_memory(&memory);
         assert!(id.is_ok());

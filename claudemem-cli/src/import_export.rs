@@ -3,13 +3,13 @@
 //! This module provides tools for importing data from various sources
 //! and exporting data for backup or migration purposes.
 
-use std::path::Path;
 use anyhow::{Context, Result};
-use rusqlite::Connection;
-use tracing::{info, warn, debug};
 use indicatif::{ProgressBar, ProgressStyle};
+use rusqlite::Connection;
+use std::path::Path;
+use tracing::{debug, info, warn};
 
-use claudemem_core::{Observation, Session, Summary, ObservationType};
+use claudemem_core::{Observation, ObservationType, Session, Summary};
 use claudemem_store::MemStore;
 
 /// Import statistics
@@ -22,10 +22,7 @@ pub struct ImportStats {
 }
 
 /// Import data from a SQLite database (TypeScript claude-mem format)
-pub fn import_from_sqlite(
-    sqlite_path: &Path,
-    store: &mut MemStore,
-) -> Result<ImportStats> {
+pub fn import_from_sqlite(sqlite_path: &Path, store: &mut MemStore) -> Result<ImportStats> {
     info!("Opening SQLite database: {:?}", sqlite_path);
 
     // Check if database exists
@@ -39,13 +36,11 @@ pub fn import_from_sqlite(
     // Create backup before migration
     let backup_path = sqlite_path.with_extension("db.backup");
     info!("Creating backup at: {:?}", backup_path);
-    std::fs::copy(sqlite_path, &backup_path)
-        .context("Failed to create backup")?;
+    std::fs::copy(sqlite_path, &backup_path).context("Failed to create backup")?;
     info!("Backup created successfully");
 
     // Connect to database
-    let conn = Connection::open(sqlite_path)
-        .context("Failed to open SQLite database")?;
+    let conn = Connection::open(sqlite_path).context("Failed to open SQLite database")?;
 
     // Try to enable WAL mode for better read concurrency (optional)
     if let Err(e) = conn.execute("PRAGMA journal_mode=WAL", []) {
@@ -90,7 +85,8 @@ pub fn import_from_sqlite(
     }
 
     // Flush WAL to ensure data durability
-    store.flush_wal()
+    store
+        .flush_wal()
         .context("Failed to flush WAL after import")?;
 
     info!("Import complete: {:?}", stats);
@@ -99,35 +95,28 @@ pub fn import_from_sqlite(
 }
 
 /// Import sessions from SQLite
-fn import_sessions(
-    conn: &Connection,
-    store: &mut MemStore,
-    stats: &mut ImportStats,
-) -> Result<()> {
-    let mut stmt = conn.prepare(
-        "SELECT id, project, user_prompt, created_at, updated_at FROM sessions"
-    )?;
+fn import_sessions(conn: &Connection, store: &mut MemStore, stats: &mut ImportStats) -> Result<()> {
+    let mut stmt =
+        conn.prepare("SELECT id, project, user_prompt, created_at, updated_at FROM sessions")?;
 
     // Count sessions by executing a count query
-    let count: usize = conn.query_row(
-        "SELECT COUNT(*) FROM sessions",
-        [],
-        |row| row.get(0)
-    )?;
+    let count: usize = conn.query_row("SELECT COUNT(*) FROM sessions", [], |row| row.get(0))?;
 
     let pb = ProgressBar::new(count as u64);
-    pb.set_style(ProgressStyle::default_bar()
-        .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} {msg}")
-        .unwrap()
-        .progress_chars("##>-"));
+    pb.set_style(
+        ProgressStyle::default_bar()
+            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} {msg}")
+            .unwrap()
+            .progress_chars("##>-"),
+    );
 
     let session_iter = stmt.query_map([], |row| {
         Ok((
-            row.get::<_, String>(0)?,  // id
-            row.get::<_, String>(1)?,  // project
-            row.get::<_, Option<String>>(2)?,  // user_prompt
-            row.get::<_, String>(3)?,  // created_at
-            row.get::<_, String>(4)?,  // updated_at
+            row.get::<_, String>(0)?,         // id
+            row.get::<_, String>(1)?,         // project
+            row.get::<_, Option<String>>(2)?, // user_prompt
+            row.get::<_, String>(3)?,         // created_at
+            row.get::<_, String>(4)?,         // updated_at
         ))
     })?;
 
@@ -147,8 +136,8 @@ fn import_sessions(
                     project,
                     user_prompt: user_prompt.unwrap_or_default(),
                     started_at: started,
-                    ended_at: None,  // Active sessions
-                    observation_count: 0,  // Will be updated
+                    ended_at: None,       // Active sessions
+                    observation_count: 0, // Will be updated
                     memory_session_id: None,
                 };
 
@@ -182,30 +171,28 @@ fn import_observations(
 ) -> Result<()> {
     let mut stmt = conn.prepare(
         "SELECT id, session_id, timestamp, role, content, metadata
-         FROM observations"
+         FROM observations",
     )?;
 
     // Count observations
-    let count: usize = conn.query_row(
-        "SELECT COUNT(*) FROM observations",
-        [],
-        |row| row.get(0)
-    )?;
+    let count: usize = conn.query_row("SELECT COUNT(*) FROM observations", [], |row| row.get(0))?;
 
     let pb = ProgressBar::new(count as u64);
-    pb.set_style(ProgressStyle::default_bar()
-        .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} {msg}")
-        .unwrap()
-        .progress_chars("##>-"));
+    pb.set_style(
+        ProgressStyle::default_bar()
+            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} {msg}")
+            .unwrap()
+            .progress_chars("##>-"),
+    );
 
     let obs_iter = stmt.query_map([], |row| {
         Ok((
-            row.get::<_, String>(0)?,  // id
-            row.get::<_, String>(1)?,  // session_id
-            row.get::<_, String>(2)?,  // timestamp
-            row.get::<_, String>(3)?,  // role
-            row.get::<_, String>(4)?,  // content
-            row.get::<_, Option<String>>(5)?,  // metadata
+            row.get::<_, String>(0)?,         // id
+            row.get::<_, String>(1)?,         // session_id
+            row.get::<_, String>(2)?,         // timestamp
+            row.get::<_, String>(3)?,         // role
+            row.get::<_, String>(4)?,         // content
+            row.get::<_, Option<String>>(5)?, // metadata
         ))
     })?;
 
@@ -241,7 +228,7 @@ fn import_observations(
                     observation_type,
                     content,
                     metadata: metadata_obj,
-                    embeddings: None,  // Embeddings not in SQLite schema
+                    embeddings: None, // Embeddings not in SQLite schema
                     tags: Vec::new(),
                 };
 
@@ -275,29 +262,27 @@ fn import_summaries(
 ) -> Result<()> {
     let mut stmt = conn.prepare(
         "SELECT id, session_id, created_at, summary, metadata
-         FROM summaries"
+         FROM summaries",
     )?;
 
     // Count summaries
-    let count: usize = conn.query_row(
-        "SELECT COUNT(*) FROM summaries",
-        [],
-        |row| row.get(0)
-    )?;
+    let count: usize = conn.query_row("SELECT COUNT(*) FROM summaries", [], |row| row.get(0))?;
 
     let pb = ProgressBar::new(count as u64);
-    pb.set_style(ProgressStyle::default_bar()
-        .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} {msg}")
-        .unwrap()
-        .progress_chars("##>-"));
+    pb.set_style(
+        ProgressStyle::default_bar()
+            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} {msg}")
+            .unwrap()
+            .progress_chars("##>-"),
+    );
 
     let summary_iter = stmt.query_map([], |row| {
         Ok((
-            row.get::<_, String>(0)?,  // id
-            row.get::<_, String>(1)?,  // session_id
-            row.get::<_, String>(2)?,  // created_at
-            row.get::<_, String>(3)?,  // content (was "summary")
-            row.get::<_, Option<String>>(4)?,  // key_points JSON (was "metadata")
+            row.get::<_, String>(0)?,         // id
+            row.get::<_, String>(1)?,         // session_id
+            row.get::<_, String>(2)?,         // created_at
+            row.get::<_, String>(3)?,         // content (was "summary")
+            row.get::<_, Option<String>>(4)?, // key_points JSON (was "metadata")
         ))
     })?;
 
@@ -323,8 +308,8 @@ fn import_summaries(
                     created_at: created,
                     content,
                     key_points,
-                    tags: Vec::new(),  // Will be extracted from metadata if needed
-                    observation_ids: Vec::new(),  // Will be populated if available
+                    tags: Vec::new(), // Will be extracted from metadata if needed
+                    observation_ids: Vec::new(), // Will be populated if available
                 };
 
                 // Store the summary
@@ -350,16 +335,12 @@ fn import_summaries(
 }
 
 /// Export data to JSON format
-pub fn export_to_json(
-    _store: &MemStore,
-    output_path: &Path,
-) -> Result<()> {
+pub fn export_to_json(_store: &MemStore, output_path: &Path) -> Result<()> {
     info!("Exporting data to JSON: {:?}", output_path);
 
     // Create export directory if needed
     if let Some(parent) = output_path.parent() {
-        std::fs::create_dir_all(parent)
-            .context("Failed to create export directory")?;
+        std::fs::create_dir_all(parent).context("Failed to create export directory")?;
     }
 
     // TODO: Implement actual export once MemStore has query methods

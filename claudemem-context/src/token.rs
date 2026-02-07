@@ -4,14 +4,16 @@
 //! It uses the `tiktoken-rs` crate for accurate token counting compatible with
 //! OpenAI's tokenization.
 
-use crate::error::{ContextError, Result};
+use crate::error::ContextError;
 use serde::{Deserialize, Serialize};
 use tiktoken_rs::{o200k_base_singleton, p50k_base_singleton, r50k_base_singleton};
 
 /// Token counting strategy
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Default)]
 pub enum TokenStrategy {
     /// Use tiktoken-rs for accurate counting (slower but accurate)
+    #[default]
     Accurate,
     /// Use character-based estimation (faster but approximate)
     Estimated,
@@ -19,11 +21,6 @@ pub enum TokenStrategy {
     WordBased,
 }
 
-impl Default for TokenStrategy {
-    fn default() -> Self {
-        Self::Accurate
-    }
-}
 
 /// Model-specific token configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -223,11 +220,17 @@ impl TokenCalculator {
     /// Count tokens accurately using tiktoken-rs
     fn count_tokens_accurate(&self, text: &str) -> std::result::Result<TokenResult, ContextError> {
         // Use o200k_base for GPT-4o models, cl100k_base for GPT-4/GPT-3.5
-        let bpe = if self.model_config.model.contains("gpt-4o") || self.model_config.model.contains("o1") {
+        let bpe = if self.model_config.model.contains("gpt-4o")
+            || self.model_config.model.contains("o1")
+        {
             o200k_base_singleton()
-        } else if self.model_config.model.contains("gpt-4") || self.model_config.model.contains("gpt-3.5") {
+        } else if self.model_config.model.contains("gpt-4")
+            || self.model_config.model.contains("gpt-3.5")
+        {
             // Use p50k_base for GPT-3 models, r50k_base for older
-            if self.model_config.model.contains("davinci") || self.model_config.model.contains("curie") {
+            if self.model_config.model.contains("davinci")
+                || self.model_config.model.contains("curie")
+            {
                 r50k_base_singleton()
             } else {
                 p50k_base_singleton()
@@ -260,7 +263,10 @@ impl TokenCalculator {
     }
 
     /// Count tokens based on word count (approx 0.75 tokens per word)
-    fn count_tokens_word_based(&self, text: &str) -> std::result::Result<TokenResult, ContextError> {
+    fn count_tokens_word_based(
+        &self,
+        text: &str,
+    ) -> std::result::Result<TokenResult, ContextError> {
         // GPT models average ~0.75 tokens per word
         const TOKENS_PER_WORD: f64 = 0.75;
         let word_count = text.split_whitespace().count();
@@ -386,9 +392,7 @@ mod tests {
 
     #[test]
     fn test_strict_budget_enforcement() {
-        let mut calc = TokenCalculator::new()
-            .with_budget(1000)
-            .strict();
+        let mut calc = TokenCalculator::new().with_budget(1000).strict();
 
         calc.record_usage(1000).unwrap();
 
@@ -397,15 +401,16 @@ mod tests {
         assert!(result.is_err());
         assert!(matches!(
             result.unwrap_err(),
-            ContextError::TokenBudgetExceeded { used: 1001, budget: 1000 }
+            ContextError::TokenBudgetExceeded {
+                used: 1001,
+                budget: 1000
+            }
         ));
     }
 
     #[test]
     fn test_non_strict_budget() {
-        let mut calc = TokenCalculator::new()
-            .with_budget(100)
-            .strict(); // Start strict
+        let mut calc = TokenCalculator::new().with_budget(100).strict(); // Start strict
 
         calc.record_usage(100).unwrap();
 

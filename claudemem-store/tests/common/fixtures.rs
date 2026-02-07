@@ -1,6 +1,6 @@
 // Test fixtures for integration tests
 
-use claudemem_core::{Memory, Observation, MemoryType, ObservationType};
+use claudemem_core::{Memory, MemoryType, Observation, ObservationType};
 
 /// Creates a test memory with sample data
 pub fn test_memory() -> Memory {
