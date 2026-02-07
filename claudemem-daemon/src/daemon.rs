@@ -185,21 +185,50 @@ impl Daemon {
 
     /// 设置日志
     fn setup_logging(&self) -> DaemonResult<()> {
+        use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt};
+
         // 创建日志目录
         std::fs::create_dir_all(&self.config.log_dir)
             .map_err(|e| DaemonError::Logging(format!("Failed to create log directory: {}", e)))?;
 
-        // 配置日志订阅器 (简化版本)
-        let env_filter = tracing_subscriber::EnvFilter::from_default_env()
-            .add_directive(tracing::Level::INFO.into());
+        // 配置日志轮转
+        let log_path = std::path::Path::new(&self.config.log_dir);
+        let file_prefix = &self.config.log_prefix;
 
-        tracing_subscriber::fmt()
-            .with_env_filter(env_filter)
-            .with_target(true)
-            .with_thread_ids(true)
+        // 使用每日轮转的文件appender
+        let file_appender = tracing_appender::rolling::daily(
+            log_path,
+            file_prefix,
+        );
+
+        // 创建非阻塞writer
+        let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
+
+        // 配置环境过滤器
+        let env_filter = tracing_subscriber::EnvFilter::from_default_env()
+            .add_directive(tracing::Level::INFO.into())
+            .add_directive("claudemem_daemon=debug".parse().unwrap());
+
+        // 创建日志订阅器
+        tracing_subscriber::registry()
+            .with(env_filter)
+            .with(
+                fmt::layer()
+                    .with_writer(non_blocking)
+                    .with_target(true)
+                    .with_thread_ids(true)
+                    .with_ansi(false)
+            )
+            .with(
+                fmt::layer()
+                    .with_target(true)
+                    .with_thread_ids(true)
+                    .with_ansi(true)
+            )
             .init();
 
         info!("Logging configured: directory={}, prefix={}", self.config.log_dir, self.config.log_prefix);
+        info!("Log rotation: daily");
 
         Ok(())
     }

@@ -16,6 +16,7 @@ thiserror = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 uuid = { version = "1.6", features = ["serde", "v4"] }
+clap = { version = "4.5", features = ["derive"] }
 
 # Unix-specific dependencies
 [target.'cfg(unix)'.dependencies]

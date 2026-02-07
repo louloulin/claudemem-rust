@@ -2,7 +2,7 @@
 //!
 //! 简单的守护进程管理CLI工具
 
-use claudemem_daemon::{Daemon, DaemonConfig};
+use claudemem_daemon::daemon::{Daemon, DaemonConfig};
 use anyhow::Result;
 
 #[tokio::main]
