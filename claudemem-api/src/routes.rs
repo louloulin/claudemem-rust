@@ -2,7 +2,7 @@
 
 use axum::{
     Router,
-    routing::{get, post},
+    routing::{delete, get, post, put},
 };
 use super::{handlers, state::AppState, middleware};
 
@@ -15,7 +15,7 @@ pub fn create_router(state: AppState) -> Router {
 
         // Observations
         .route("/api/observations", get(handlers::list_observations).post(handlers::create_observation))
-        .route("/api/observations/:id", get(handlers::get_observation))
+        .route("/api/observations/:id", get(handlers::get_observation).delete(handlers::delete_observation))
 
         // Search
         .route("/api/search", post(handlers::search))
@@ -23,7 +23,11 @@ pub fn create_router(state: AppState) -> Router {
 
         // Sessions
         .route("/api/sessions", post(handlers::create_session))
-        .route("/api/sessions/:id", get(handlers::get_session))
+        .route("/api/sessions/:id", get(handlers::get_session).put(handlers::update_session).delete(handlers::end_session))
+
+        // Summaries
+        .route("/api/summaries", post(handlers::create_summary))
+        .route("/api/summaries/:id", get(handlers::get_summary))
 
         // Middleware
         .layer(axum::middleware::from_fn(middleware::logging_middleware))

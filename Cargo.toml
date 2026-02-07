@@ -8,6 +8,7 @@ members = [
     "claudemem-api",
     "claudemem-ffi",
     "claudemem-cli",
+    "claudemem-daemon",
 ]
 
 [workspace.dependencies]
@@ -76,3 +77,14 @@ regex = "1.11"
 
 # XML parsing
 quick-xml = { version = "0.36", features = ["serialize"] }
+
+# Process management
+sysinfo = "0.30"
+signal-hook = "0.3"
+signal-hook-tokio = { version = "0.3", features = ["futures-v0_3"] }
+
+# Logging appender
+tracing-appender = "0.2"
+
+# Unix-specific
+nix = "0.29"
