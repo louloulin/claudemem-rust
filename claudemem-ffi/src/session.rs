@@ -31,19 +31,9 @@ pub async fn create_session(project: String, user_prompt: String) -> napi::Resul
     .await?;
 
     // Also store in SessionsStore for quick retrieval (in-memory cache)
-    // Use session_id as both content_session_id and then update memory_session_id
     with_sessions_mut(|sessions| {
-        // Create the session entry (indexed by content_session_id)
-        sessions.create_or_get(
-            session_id.clone(), // use memory_session_id as content_session_id for FFI
-            project_clone,
-            session.user_prompt.clone(),
-        ).map_err(|e| napi::Error::from_reason(format!("Failed to cache session: {}", e)))?;
-
-        // Now update the memory_session_id mapping so get_by_memory_session_id works
-        sessions.update_memory_session_id(&session_id, session_id.clone())
-            .map_err(|e| napi::Error::from_reason(format!("Failed to update memory session ID: {}", e)))?;
-
+        sessions.insert_session(session, project_clone)
+            .map_err(|e| napi::Error::from_reason(format!("Failed to cache session: {}", e)))?;
         Ok(())
     }).await?;
 

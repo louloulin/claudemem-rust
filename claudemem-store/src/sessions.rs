@@ -151,6 +151,47 @@ impl SessionsStore {
         Ok(session_id)
     }
 
+    /// Insert an already-created session into the cache
+    ///
+    /// This is used when a session has been created externally (e.g., by FFI)
+    /// and needs to be added to the in-memory cache.
+    pub fn insert_session(&mut self, session: Session, project: String) -> Result<()> {
+        let session_id = session.id.clone();
+        let created_at = session.started_at.to_rfc3339();
+        let created_at_epoch = session.started_at.timestamp_millis();
+
+        let stored = StoredSession {
+            session,
+            row_id: None,
+            content_session_id: Some(session_id.clone()), // Use session_id as content_session_id for FFI
+            worker_port: None,
+            prompt_counter: 0,
+            status: SessionStatus::Active,
+            created_at,
+            created_at_epoch,
+            completed_at_epoch: None,
+        };
+
+        // Store by ID
+        self.sessions.insert(session_id.clone(), stored);
+
+        // Index by project
+        self.by_project
+            .entry(project)
+            .or_default()
+            .push(session_id.clone());
+
+        // Index by content session ID (same as session_id for FFI)
+        self.by_content_session
+            .insert(session_id.clone(), session_id.clone());
+
+        // Index by memory session ID (same as session_id for FFI)
+        self.by_memory_session
+            .insert(session_id.clone(), session_id);
+
+        Ok(())
+    }
+
     /// Update memory session ID for a session
     pub fn update_memory_session_id(
         &mut self,

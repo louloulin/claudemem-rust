@@ -5,8 +5,10 @@
 use clap::{Parser, Subcommand};
 use tracing::info;
 
+mod daemon_cmd;
 mod import_export;
 
+use daemon_cmd::{daemon_start, daemon_stop, daemon_status};
 use import_export::{export_to_json, import_from_sqlite};
 
 #[derive(Parser)]
@@ -62,6 +64,30 @@ enum Commands {
         /// Path to the .cmem store file
         #[arg(short, long, default_value = "./claudemem.cmem")]
         store: String,
+    },
+    /// Start the ClaudeMem daemon
+    DaemonStart {
+        /// Path to the .cmem store file
+        #[arg(short, long, default_value = "./claudemem.cmem")]
+        store: String,
+        /// PID file path
+        #[arg(short, long, default_value = "/tmp/claudemem-daemon.pid")]
+        pidfile: String,
+        /// Log directory
+        #[arg(short, long, default_value = "/tmp/claudemem-logs")]
+        log_dir: String,
+    },
+    /// Stop the ClaudeMem daemon
+    DaemonStop {
+        /// PID file path
+        #[arg(short, long, default_value = "/tmp/claudemem-daemon.pid")]
+        pidfile: String,
+    },
+    /// Check daemon status
+    DaemonStatus {
+        /// PID file path
+        #[arg(short, long, default_value = "/tmp/claudemem-daemon.pid")]
+        pidfile: String,
     },
 }
 
@@ -178,6 +204,21 @@ async fn main() -> anyhow::Result<()> {
                 }
             }
 
+            Ok(())
+        }
+        Commands::DaemonStart { store, pidfile, log_dir } => {
+            info!("Starting daemon with store at {}", store);
+            daemon_start(store, pidfile, log_dir)?;
+            Ok(())
+        }
+        Commands::DaemonStop { pidfile } => {
+            info!("Stopping daemon with PID file at {}", pidfile);
+            daemon_stop(pidfile)?;
+            Ok(())
+        }
+        Commands::DaemonStatus { pidfile } => {
+            info!("Checking daemon status with PID file at {}", pidfile);
+            daemon_status(pidfile)?;
             Ok(())
         }
     }

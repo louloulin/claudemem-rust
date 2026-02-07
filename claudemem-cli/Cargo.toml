@@ -24,6 +24,7 @@ clap = { workspace = true }
 claudemem-core = { path = "../claudemem-core" }
 claudemem-store = { path = "../claudemem-store" }
 claudemem-api = { path = "../claudemem-api" }
+claudemem-daemon = { path = "../claudemem-daemon" }
 
 # Data import/export
 rusqlite = { version = "0.32", features = ["bundled"] }

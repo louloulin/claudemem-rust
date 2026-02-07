@@ -30,6 +30,16 @@ const tests = [
     name: 'Performance',
     file: 'test-performance.js',
     description: 'Test latencies and throughput'
+  },
+  {
+    name: 'End-to-End Workflows',
+    file: 'test-e2e.js',
+    description: 'Test complete real-world workflows'
+  },
+  {
+    name: 'Stress Tests',
+    file: 'test-stress.js',
+    description: 'Test system under heavy load'
   }
 ];
 
