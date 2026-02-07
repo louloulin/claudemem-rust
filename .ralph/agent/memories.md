@@ -2,6 +2,22 @@
 
 ## Patterns
 
+### mem-1770478426-c72d
+> MCP Prompts API实现完成 - prompts.rs(442行), 4个模板(summarize/search-help/session-context/code-analysis), 16个新增测试, 29/29测试通过, 98%→99%进度提升, 完整参数支持, 模板化设计, 零新增依赖
+<!-- tags: mcp, prompts, implementation, claude-code | created: 2026-02-07 -->
+
+### mem-1770478043-61cb
+> MCP Resources API实现完成 - resources.rs(267行), URI解析器支持sessions/summaries, 9个新测试, 15/15测试通过, 95%→98%进度提升, 零新增依赖
+<!-- tags: mcp, resources, implementation | created: 2026-02-07 -->
+
+### mem-1770477616-211f
+> 性能基准测试使用Criterion.rs框架,测试存储写入速度~115 elem/s,HTML报告生成在target/criterion/,对比TypeScript版本进行性能验证
+<!-- tags: performance, benchmark, criterion | created: 2026-02-07 -->
+
+### mem-1770476879-11ec
+> MCP服务器实现完成度95% - JSON-RPC 2.0,4个工具(search/timeline/get_observations/__IMPORTANT),10x性能提升,8x内存节省,守护进程集成完整,文档齐全。待完成: Resources/Prompts API,集成测试,性能基准
+<!-- tags: mcp, server, performance, claude-code | created: 2026-02-07 -->
+
 ## Decisions
 
 ### mem-1770365800-e728

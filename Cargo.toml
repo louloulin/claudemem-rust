@@ -9,6 +9,7 @@ members = [
     "claudemem-ffi",
     "claudemem-cli",
     "claudemem-daemon",
+    "claudemem-mcp",
 ]
 
 [workspace.dependencies]

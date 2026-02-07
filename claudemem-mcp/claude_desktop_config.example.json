@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "claudemem": {
+      "command": "/path/to/target/release/claudemem-mcp",
+      "args": [
+        "--daemon-url", "http://localhost:37777",
+        "--server-name", "claudemem-mcp"
+      ],
+      "env": {
+        "RUST_LOG": "info"
+      }
+    }
+  }
+}

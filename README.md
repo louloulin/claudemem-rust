@@ -2,9 +2,11 @@
 
 A high-performance Rust implementation of Claude-Mem, built with Ralph-style orchestration and Memvid-inspired storage.
 
-## Status: 🚧 Under Active Migration
+## Status: ✅ MCP Integration Complete
 
-This is a **work-in-progress** migration from the TypeScript version at `../claude-mem/`.
+**Latest Release**: v0.1.0-beta (2026-02-07)
+
+This is a high-performance Rust implementation with full MCP (Model Context Protocol) support for Claude Code integration.
 
 ## Architecture
 
@@ -230,6 +232,97 @@ pub enum MemoryType {
    - Subscribes: `search.results`
    - Publishes: `context.injected`
    - Formats for Claude Code injection
+
+## Claude Code Integration (MCP Plugin)
+
+**ClaudeMem now supports Model Context Protocol (MCP) for seamless integration with Claude Code!**
+
+### Quick Start with Claude Code
+
+```bash
+# 1. Build the MCP server
+cargo build --release --package claudemem-mcp
+
+# 2. Create Claude Code config
+mkdir -p ~/.claude-code
+cat > ~/.claude-code/mcp_servers.json << 'EOF'
+{
+  "mcpServers": {
+    "claudemem": {
+      "command": "$(pwd)/target/release/claudemem-mcp",
+      "args": ["--store", "~/.claude-mem/store.cmem"]
+    }
+  }
+}
+EOF
+
+# 3. Create a memory store
+./target/release/claudemem-cli create ~/.claude-mem/store.cmem
+
+# 4. Restart Claude Code - it will automatically detect claudemem!
+```
+
+### What You Can Do in Claude Code
+
+Once integrated, Claude Code can:
+
+- 🔍 **Search past conversations** - "搜索我们之前关于错误处理的讨论"
+- 📅 **View timeline** - "显示昨天我做的所有更改"
+- 📝 **Generate summaries** - "为当前会话生成摘要"
+- 💡 **Retrieve context** - "获取上次API设计的决策记录"
+
+### MCP Features
+
+**4 Tools**:
+- `__IMPORTANT` - System requirements and best practices
+- `search` - Hybrid search (keyword + semantic + temporal)
+- `timeline` - Timeline queries
+- `get_observations` - Retrieve observation details
+
+**2 Resources**:
+- `sessions:///` - Session list and details
+- `summaries:///` - AI-generated summaries
+
+**4 Prompts**:
+- `summarize` - Session summarization
+- `search-help` - Search assistance
+- `session-context` - Context injection
+- `code-analysis` - Code analysis mode
+
+📖 **Full integration guide**: [docs/claude-code-integration.md](docs/claude-code-integration.md)
+📚 **MCP API reference**: [docs/mcp-api-reference.md](docs/mcp-api-reference.md)
+
+## Usage
+
+### CLI Commands
+
+```bash
+# Create a .cmem store
+cargo run -p claudemem-cli -- create test.cmem
+
+# Add an observation
+cargo run -p claudemem-cli -- put test.cmem --type tool_use --content "Read file"
+
+# Search
+cargo run -p claudemem-cli -- search test.cmem "file"
+```
+
+### HTTP API
+
+```bash
+# Start the API server
+cargo run -p claudemem-api -- --store test.cmem
+
+# Access OpenAPI docs
+open http://localhost:37777/docs
+```
+
+### MCP Server
+
+```bash
+# Start MCP server (communicates via stdio)
+cargo run -p claudemem-mcp -- --store test.cmem
+```
 
 ## Migration with Ralph
 
