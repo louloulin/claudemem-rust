@@ -35,7 +35,7 @@ async fn main() -> anyhow::Result<()> {
     info!("Store: {}", store_path);
 
     // Create application state
-    let state = AppState::with_store_path(store_path);
+    let state = AppState::with_store_path(store_path).await?;
 
     // Create router
     let app = claudemem_api::create_router(state);

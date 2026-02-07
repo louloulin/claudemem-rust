@@ -47,9 +47,10 @@ pub fn import_from_sqlite(
     let conn = Connection::open(sqlite_path)
         .context("Failed to open SQLite database")?;
 
-    // Enable WAL mode for better read concurrency
-    conn.execute("PRAGMA journal_mode=WAL", [])
-        .context("Failed to enable WAL mode")?;
+    // Try to enable WAL mode for better read concurrency (optional)
+    if let Err(e) = conn.execute("PRAGMA journal_mode=WAL", []) {
+        debug!("Could not enable WAL mode (non-critical): {}", e);
+    }
 
     let mut stats = ImportStats {
         sessions_imported: 0,
