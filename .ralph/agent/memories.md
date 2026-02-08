@@ -2,6 +2,10 @@
 
 ## Patterns
 
+### mem-1770552132-7fab
+> GitHub Actions release workflow implemented - Created .github/workflows/release.yml for automated multi-platform binary distribution. Triggers on version tags (v*.*.*), builds 5 targets (Linux gnu/musl, macOS Intel/ARM, Windows), strips binaries, creates tar.gz/zip archives, auto-generates GitHub releases with notes. Complete release process documented in docs/RELEASE_PROCESS.md. Usage: git tag v0.1.0 && git push origin v0.1.0. Next: update INSTALL.md with actual release URLs after first release.
+<!-- tags: github-actions, release, automation, ci-cd | created: 2026-02-08 -->
+
 ### mem-1770552006-0413
 > README.md restructure for installation discoverability - Added Quick Start with 3-step overview at top, new Installation section comparing binary vs build methods, prominent INSTALL.md links with badges and emojis. Title changed from 'Claude-Mem Rust Implementation' to 'ClaudeMem MCP Plugin for Claude Code' for clarity. Addresses user question '如何安装插件' by making installation instructions immediately visible without scrolling. Commit: d43165f
 <!-- tags: documentation, ux, installation, readme | created: 2026-02-08 -->
