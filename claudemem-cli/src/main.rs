@@ -46,6 +46,9 @@ enum Commands {
         /// Maximum number of results
         #[arg(short, long, default_value_t = 10)]
         limit: usize,
+        /// Path to the .cmem store file
+        #[arg(short, long, default_value = "./claudemem.cmem")]
+        store: String,
     },
     /// Import data from TypeScript ClaudeMem SQLite database
     Import {
@@ -134,10 +137,53 @@ async fn main() -> anyhow::Result<()> {
 
             Ok(())
         }
-        Commands::Query { query, limit } => {
-            info!("Querying: {} (limit: {})", query, limit);
-            println!("Query results for: {}", query);
-            // TODO: Implement query
+        Commands::Query { query, limit, store } => {
+            use std::path::Path;
+
+            info!("Querying: {} (limit: {}, store: {})", query, limit, store);
+            println!("🔍 ClaudeMem Query");
+            println!("📝 Query: {}", query);
+            println!("💾 Store: {}\n", store);
+
+            // Open the store
+            let store_path = Path::new(&store);
+            if !store_path.exists() {
+                eprintln!("❌ Store file not found: {}", store);
+                eprintln!("   Hint: Create a store first or check the path");
+                std::process::exit(1);
+            }
+
+            let mem_store = claudemem_store::MemStore::open(store_path)?;
+
+            // Perform the search
+            match mem_store.search(&query, limit) {
+                Ok(results) => {
+                    if results.is_empty() {
+                        println!("📭 No results found");
+                    } else {
+                        println!("✅ Found {} result(s):\n", results.len());
+                        for (idx, result_id) in results.iter().enumerate() {
+                            println!("{}. {}", idx + 1, result_id);
+
+                            // Try to get the memory for more details
+                            if let Ok(Some(mem)) = mem_store.get_memory(result_id) {
+                                println!("   Type: {:?}", mem.memory_type);
+                                println!("   Created: {}", mem.created);
+                                println!("   Tags: {}", mem.tags.join(", "));
+                                // Show preview of content (first 100 chars)
+                                let preview = mem.content.chars().take(100).collect::<String>();
+                                println!("   Content: {}{}", preview, if mem.content.len() > 100 { "..." } else { "" });
+                                println!();
+                            }
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("❌ Query failed: {}", e);
+                    std::process::exit(1);
+                }
+            }
+
             Ok(())
         }
         Commands::Import { path, store } => {
