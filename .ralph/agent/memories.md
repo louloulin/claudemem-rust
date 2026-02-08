@@ -2,6 +2,10 @@
 
 ## Patterns
 
+### mem-1770549570-6784
+> Daemon配置文件支持完成 - 新增claudemem-daemon/src/config.rs(393行)支持YAML/TOML配置文件,多位置自动发现(./~/.config//etc/),完整配置结构(daemon/logging/api),示例配置生成。增强日志轮转(每日/每小时/按大小/无轮转)。添加systemd服务文件(claudemem-daemon.service)包含安全加固和资源限制。完整部署文档DAEMON_SETUP.md(440行)涵盖安装/配置/使用/故障排查/监控/升级。依赖:serde_yaml 0.9,toml 0.8,shellexpand 3.1。测试:13个测试全部通过(4个新config测试)。完成度:90%→98%
+<!-- tags: daemon, config, complete | created: 2026-02-08 -->
+
 ### mem-1770544486-f283
 > CLI Query命令实现完成 - 添加store参数支持,使用MemStore.search()执行全文搜索,显示搜索结果详情(type/created/tags/content preview),友好的错误处理和emoji图标.CLI完成度85%→95%,剩余5%为增强Init命令的实际store创建功能.所有22个CLI测试通过.
 <!-- tags: cli, query, complete | created: 2026-02-08 -->
