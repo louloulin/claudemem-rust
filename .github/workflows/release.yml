@@ -21,24 +21,14 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            artifact_name: claudemem
-            asset_name: claudemem-x86_64-unknown-linux-gnu
           - os: ubuntu-latest
             target: x86_64-unknown-linux-musl
-            artifact_name: claudemem
-            asset_name: claudemem-x86_64-unknown-linux-musl
           - os: macos-latest
             target: x86_64-apple-darwin
-            artifact_name: claudemem
-            asset_name: claudemem-x86_64-apple-darwin
           - os: macos-latest
             target: aarch64-apple-darwin
-            artifact_name: claudemem
-            asset_name: claudemem-aarch64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            artifact_name: claudemem.exe
-            asset_name: claudemem-x86_64-pc-windows-msvc.exe
 
     steps:
       - name: Checkout code
@@ -58,29 +48,54 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-release-${{ matrix.target }}-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Build release binary
+      - name: Build release binaries
         run: cargo build --release --target ${{ matrix.target }}
 
-      - name: Strip binary (Linux and macOS)
+      - name: Strip binaries (Linux and macOS)
         if: runner.os != 'Windows'
-        run: strip target/${{ matrix.target }}/release/${{ matrix.artifact_name }}
+        run: |
+          strip target/${{ matrix.target }}/release/claudemem
+          strip target/${{ matrix.target }}/release/claudemem-mcp
+          strip target/${{ matrix.target }}/release/claudemem-server
+
+      - name: Create release directory
+        run: mkdir -p release
+
+      - name: Copy binaries (Linux and macOS)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p release/claudemem-0.1.0/bin
+          cp target/${{ matrix.target }}/release/claudemem release/claudemem-0.1.0/bin/
+          cp target/${{ matrix.target }}/release/claudemem-mcp release/claudemem-0.1.0/bin/
+          cp target/${{ matrix.target }}/release/claudemem-server release/claudemem-0.1.0/bin/
+          cp README.md LICENSE release/claudemem-0.1.0/
+
+      - name: Copy binaries (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p release/claudemem-0.1.0/bin
+          cp target/${{ matrix.target }}/release/claudemem.exe release/claudemem-0.1.0/bin/
+          cp target/${{ matrix.target }}/release/claudemem-mcp.exe release/claudemem-0.1.0/bin/
+          cp target/${{ matrix.target }}/release/claudemem-server.exe release/claudemem-0.1.0/bin/
+          cp README.md LICENSE release/claudemem-0.1.0/
+        shell: pwsh
 
       - name: Create tarball (Linux and macOS)
         if: runner.os != 'Windows'
-        run: cd target/${{ matrix.target }}/release && tar czf ../../../${{ matrix.asset_name }}.tar.gz ${{ matrix.artifact_name }}
+        run: cd release && tar czf claudemem-0.1.0-${{ matrix.target }}.tar.gz claudemem-0.1.0
 
       - name: Create zip archive (Windows)
         if: runner.os == 'Windows'
-        run: cd target/${{ matrix.target }}/release && 7z a ../../../${{ matrix.asset_name }}.zip ${{ matrix.artifact_name }}
+        run: cd release && 7z a claudemem-0.1.0-${{ matrix.target }}.zip claudemem-0.1.0
         shell: pwsh
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.asset_name }}
+          name: claudemem-0.1.0-${{ matrix.target }}
           path: |
-            ${{ matrix.asset_name }}.tar.gz
-            ${{ matrix.asset_name }}.zip
+            release/claudemem-0.1.0-*.tar.gz
+            release/claudemem-0.1.0-*.zip
 
   create-release:
     name: Create GitHub Release
@@ -98,10 +113,24 @@ jobs:
       - name: Display structure of downloaded files
         run: ls -R artifacts
 
+      - name: Create source tarball
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix=claudemem-0.1.0/ -o dist/claudemem-0.1.0.tar.gz HEAD
+
+      - name: Generate SHA256 checksums
+        run: |
+          cd dist
+          cp ../artifacts/*/* . 2>/dev/null || true
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+
       - name: Create release
         uses: softprops/action-gh-release@v1
         with:
-          files: artifacts/*/*.tar.gz,artifacts/*/*.zip
+          files: |
+            dist/*
+            artifacts/*/*
           draft: false
           prerelease: false
           generate_release_notes: true
