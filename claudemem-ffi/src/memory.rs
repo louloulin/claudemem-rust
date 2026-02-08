@@ -1,8 +1,8 @@
 //! Memory and observation operations via FFI
 
 use crate::store_manager::{with_observations, with_observations_mut, with_store_write};
-use crate::types::{MetadataEntry, ObservationData, ObservationObject, MemoryObject};
-use claudemem_core::{Observation, ObservationType, Memory};
+use crate::types::{MemoryObject, MetadataEntry, ObservationData, ObservationObject};
+use claudemem_core::{Memory, Observation, ObservationType};
 use napi_derive::napi;
 
 /// Capture an observation
@@ -52,10 +52,14 @@ pub async fn capture_observation(
     let obs_id = observation.id.to_string();
 
     // Extract project from metadata or use default
-    let project = data.metadata
+    let project = data
+        .metadata
         .as_ref()
         .and_then(|entries| {
-            entries.iter().find(|e| e.key == "project").map(|e| e.value.clone())
+            entries
+                .iter()
+                .find(|e| e.key == "project")
+                .map(|e| e.value.clone())
         })
         .unwrap_or_else(|| "default".to_string());
 
@@ -74,13 +78,15 @@ pub async fn capture_observation(
 
     // Also store to ObservationsStore (in-memory cache for get_observation)
     with_observations_mut(|obs_store| {
-        obs_store.store(
-            obs_for_cache,
-            session_id.clone(),
-            project,
-            None, // prompt_number
-            0,    // discovery_tokens
-        ).map_err(|e| napi::Error::from_reason(format!("Failed to cache observation: {}", e)))?;
+        obs_store
+            .store(
+                obs_for_cache,
+                session_id.clone(),
+                project,
+                None, // prompt_number
+                0,    // discovery_tokens
+            )
+            .map_err(|e| napi::Error::from_reason(format!("Failed to cache observation: {}", e)))?;
         Ok(())
     })
     .await?;
@@ -103,7 +109,9 @@ pub async fn get_observation(id: String) -> napi::Result<Option<ObservationObjec
                 session_id: stored_obs.session_id.clone(),
                 observation_type: format!("{:?}", stored_obs.observation.observation_type),
                 content: stored_obs.observation.content.clone(),
-                metadata: stored_obs.observation.metadata
+                metadata: stored_obs
+                    .observation
+                    .metadata
                     .iter()
                     .map(|(k, v)| MetadataEntry {
                         key: k.clone(),
@@ -115,7 +123,8 @@ pub async fn get_observation(id: String) -> napi::Result<Option<ObservationObjec
         } else {
             Ok(None)
         }
-    }).await
+    })
+    .await
 }
 
 /// Create a memory
@@ -198,9 +207,7 @@ pub async fn delete_memory(id: String) -> napi::Result<bool> {
 ///
 /// Returns all memories (optionally filtered by type)
 #[napi]
-pub async fn list_memories(
-    memory_type: Option<String>,
-) -> napi::Result<Vec<MemoryObject>> {
+pub async fn list_memories(memory_type: Option<String>) -> napi::Result<Vec<MemoryObject>> {
     tracing::info!("FFI: list_memories called with type={:?}", memory_type);
 
     // MemStore does not yet support listing (needs implementation in store.rs)

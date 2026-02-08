@@ -186,7 +186,10 @@ NEVER fetch full details without filtering first. 10x token savings."#.to_string
     }
 
     /// Handle timeline tool
-    fn handle_timeline(args: serde_json::Value, server: &McpServer) -> Result<ToolContent, McpError> {
+    fn handle_timeline(
+        args: serde_json::Value,
+        server: &McpServer,
+    ) -> Result<ToolContent, McpError> {
         debug!("Timeline tool called with args: {:?}", args);
 
         let response = tokio::runtime::Runtime::new()
@@ -200,7 +203,10 @@ NEVER fetch full details without filtering first. 10x token savings."#.to_string
     }
 
     /// Handle get_observations tool
-    fn handle_get_observations(args: serde_json::Value, server: &McpServer) -> Result<ToolContent, McpError> {
+    fn handle_get_observations(
+        args: serde_json::Value,
+        server: &McpServer,
+    ) -> Result<ToolContent, McpError> {
         debug!("Get observations tool called with args: {:?}", args);
 
         let response = tokio::runtime::Runtime::new()
@@ -214,7 +220,11 @@ NEVER fetch full details without filtering first. 10x token savings."#.to_string
     }
 
     /// Call daemon HTTP API (GET)
-    async fn call_daemon_api(&self, endpoint: &str, params: &serde_json::Value) -> Result<String, McpError> {
+    async fn call_daemon_api(
+        &self,
+        endpoint: &str,
+        params: &serde_json::Value,
+    ) -> Result<String, McpError> {
         let url = format!("{}{}", self.config.daemon_url, endpoint);
 
         // Convert params to query string
@@ -262,7 +272,11 @@ NEVER fetch full details without filtering first. 10x token savings."#.to_string
     }
 
     /// Call daemon HTTP API (POST)
-    async fn call_daemon_api_post(&self, endpoint: &str, body: &serde_json::Value) -> Result<String, McpError> {
+    async fn call_daemon_api_post(
+        &self,
+        endpoint: &str,
+        body: &serde_json::Value,
+    ) -> Result<String, McpError> {
         let url = format!("{}{}", self.config.daemon_url, endpoint);
 
         debug!("Calling daemon API (POST): {}", url);
@@ -318,15 +332,17 @@ NEVER fetch full details without filtering first. 10x token savings."#.to_string
         let result = match request.method.as_str() {
             INITIALIZE => {
                 info!("Initialize request received");
-                let _init_params: InitializeParams = serde_json::from_value(request.params.unwrap_or_default())
-                    .unwrap_or_else(|_| InitializeParams {
-                        protocol_version: "2025-03-26".to_string(),
-                        capabilities: ClientCapabilities {
-                            experimental: None,
-                            sampling: None,
-                        },
-                        client_info: None,
-                    });
+                let _init_params: InitializeParams = serde_json::from_value(
+                    request.params.unwrap_or_default(),
+                )
+                .unwrap_or_else(|_| InitializeParams {
+                    protocol_version: "2025-03-26".to_string(),
+                    capabilities: ClientCapabilities {
+                        experimental: None,
+                        sampling: None,
+                    },
+                    client_info: None,
+                });
 
                 let result = InitializeResult {
                     protocol_version: "2025-03-26".to_string(),
@@ -356,7 +372,10 @@ NEVER fetch full details without filtering first. 10x token savings."#.to_string
                     .as_str()
                     .ok_or_else(|| McpError::InvalidRequest("Missing tool name".to_string()));
 
-                let arguments = params.get("arguments").cloned().unwrap_or(serde_json::json!({}));
+                let arguments = params
+                    .get("arguments")
+                    .cloned()
+                    .unwrap_or(serde_json::json!({}));
 
                 let tool_result = match name {
                     Ok(tool_name) => self.call_tool(tool_name, arguments),

@@ -118,7 +118,6 @@ impl HookResponse {
     }
 }
 
-
 /// Hook execution context - provides data to hook functions
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HookContext {
@@ -557,11 +556,7 @@ impl HookConfigurationManager {
                 hook_config.name.clone(),
                 Box::new(|_ctx| Ok(HookResponse::continue_())),
             )
-            .with_description(
-                hook_config
-                    .description.as_deref()
-                    .unwrap_or(""),
-            )
+            .with_description(hook_config.description.as_deref().unwrap_or(""))
             .with_priority(hook_config.priority)
             .with_enabled(hook_config.enabled);
 
@@ -1120,10 +1115,10 @@ mod tests {
         assert_eq!(summary.skipped_count, 1);
         // hook-1 (priority 10) runs first and is enabled
         assert_eq!(summary.hook_results[0].hook_name, "Enabled Hook");
-        assert!(summary.hook_results[0].skipped == false);
+        assert!(!summary.hook_results[0].skipped);
         // hook-2 (priority 5) runs second and is disabled
         assert_eq!(summary.hook_results[1].hook_name, "Disabled Hook");
-        assert!(summary.hook_results[1].skipped == true);
+        assert!(summary.hook_results[1].skipped);
     }
 
     #[test]

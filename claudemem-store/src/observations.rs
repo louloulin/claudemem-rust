@@ -134,16 +134,10 @@ impl ObservationsStore {
             .push(id.clone());
 
         // Index by project
-        self.by_project
-            .entry(project)
-            .or_default()
-            .push(id.clone());
+        self.by_project.entry(project).or_default().push(id.clone());
 
         // Index by type
-        self.by_type
-            .entry(type_str)
-            .or_default()
-            .push(id.clone());
+        self.by_type.entry(type_str).or_default().push(id.clone());
 
         Ok(id)
     }

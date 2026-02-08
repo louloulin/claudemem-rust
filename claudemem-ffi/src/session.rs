@@ -32,10 +32,12 @@ pub async fn create_session(project: String, user_prompt: String) -> napi::Resul
 
     // Also store in SessionsStore for quick retrieval (in-memory cache)
     with_sessions_mut(|sessions| {
-        sessions.insert_session(session, project_clone)
+        sessions
+            .insert_session(session, project_clone)
             .map_err(|e| napi::Error::from_reason(format!("Failed to cache session: {}", e)))?;
         Ok(())
-    }).await?;
+    })
+    .await?;
 
     Ok(session_id)
 }

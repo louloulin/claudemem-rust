@@ -188,7 +188,7 @@ impl Handler for UserMessageHandler {
         // Publish event
         let event = Event::new(Topic::new("observation.created"), &observation)?;
 
-        self.event_bus.publish(event);
+        let _ = self.event_bus.publish(event);
 
         Ok(
             HandlerOutput::new(format!("Created {} observation(s)", observations.len() + 1))
@@ -327,7 +327,7 @@ impl Handler for SummarizeHandler {
             serde_json::json!({ "summary": summary, "session_id": session.id }),
         )?;
 
-        self.event_bus.publish(event);
+        let _ = self.event_bus.publish(event);
 
         Ok(HandlerOutput::new(summary))
     }
@@ -385,7 +385,7 @@ impl Handler for SessionInitHandler {
         // Publish session created event
         let event = Event::new(Topic::new("session.created"), &new_session)?;
 
-        self.event_bus.publish(event);
+        let _ = self.event_bus.publish(event);
 
         let output = format!(
             "Session initialized: {}\nProject: {}\nPrompt: {}",

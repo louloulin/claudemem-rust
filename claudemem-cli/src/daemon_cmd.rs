@@ -175,4 +175,3 @@ pub fn daemon_status(pidfile: String) -> anyhow::Result<()> {
 
     Ok(())
 }
-

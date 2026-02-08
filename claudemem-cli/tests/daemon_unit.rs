@@ -44,15 +44,13 @@ mod tests {
 
         // Write a test PID
         let test_pid = 12345;
-        fs::write(&pidfile_path, test_pid.to_string())
-            .expect("Failed to write PID file");
+        fs::write(&pidfile_path, test_pid.to_string()).expect("Failed to write PID file");
 
         // PID file should now exist
         assert!(pidfile_path.exists());
 
         // Read and verify PID
-        let content = fs::read_to_string(&pidfile_path)
-            .expect("Failed to read PID file");
+        let content = fs::read_to_string(&pidfile_path).expect("Failed to read PID file");
         assert_eq!(content, test_pid.to_string());
     }
 
@@ -115,7 +113,11 @@ mod tests {
     #[test]
     fn test_daemon_config() {
         let temp_dir = create_test_dir();
-        let pidfile = temp_dir.path().join("daemon.pid").to_string_lossy().to_string();
+        let pidfile = temp_dir
+            .path()
+            .join("daemon.pid")
+            .to_string_lossy()
+            .to_string();
         let log_dir = temp_dir.path().join("logs").to_string_lossy().to_string();
         let log_prefix = "test-daemon".to_string();
 
@@ -139,14 +141,12 @@ mod tests {
         // Simulate multiple create/delete cycles
         for i in 0..3 {
             // Create PID file
-            fs::write(&pidfile_path, i.to_string())
-                .expect("Failed to write PID file");
+            fs::write(&pidfile_path, i.to_string()).expect("Failed to write PID file");
 
             assert!(pidfile_path.exists());
 
             // Remove PID file
-            fs::remove_file(&pidfile_path)
-                .expect("Failed to remove PID file");
+            fs::remove_file(&pidfile_path).expect("Failed to remove PID file");
 
             assert!(!pidfile_path.exists());
         }
@@ -188,11 +188,9 @@ mod tests {
 
         // Simulate multiple read/write operations
         for i in 0..10 {
-            fs::write(&pidfile_path, i.to_string())
-                .expect("Failed to write PID");
+            fs::write(&pidfile_path, i.to_string()).expect("Failed to write PID");
 
-            let content = fs::read_to_string(&pidfile_path)
-                .expect("Failed to read PID");
+            let content = fs::read_to_string(&pidfile_path).expect("Failed to read PID");
 
             assert_eq!(content, i.to_string());
         }
@@ -225,8 +223,7 @@ mod tests {
         // Simulate daemon_stop behavior
         // Would try to check if process is running
         // Process 99999 doesn't exist, so it would handle stale PID
-        let pid_content = fs::read_to_string(&pidfile_path)
-            .expect("Failed to read PID file");
+        let pid_content = fs::read_to_string(&pidfile_path).expect("Failed to read PID file");
 
         assert_eq!(pid_content, "99999");
 

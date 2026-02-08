@@ -38,7 +38,6 @@ pub enum ContextFormat {
     Json,
 }
 
-
 /// Section ordering strategy
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -54,7 +53,6 @@ pub enum SectionOrder {
     /// Custom order (use custom_order field)
     Custom,
 }
-
 
 /// Timeline configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -249,15 +247,13 @@ impl ContextConfig {
 }
 
 /// Configuration loader
-#[derive(Debug, Clone)]
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub struct ContextConfigLoader {
     /// Default configuration
     default_config: ContextConfig,
     /// Loaded configuration files
     loaded_files: Vec<PathBuf>,
 }
-
 
 impl ContextConfigLoader {
     /// Create a new configuration loader

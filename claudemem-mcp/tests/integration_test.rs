@@ -46,7 +46,11 @@ impl McpTestClient {
         let stdout = child.stdout.take().expect("Failed to open stdout");
         let stdout = BufReader::new(stdout);
 
-        Self { child, stdin, stdout }
+        Self {
+            child,
+            stdin,
+            stdout,
+        }
     }
 
     /// Send a JSON-RPC request and get the response
@@ -67,7 +71,10 @@ impl McpTestClient {
             }
 
             line.clear();
-            let bytes_read = self.stdout.read_line(&mut line).expect("Failed to read response");
+            let bytes_read = self
+                .stdout
+                .read_line(&mut line)
+                .expect("Failed to read response");
             if bytes_read == 0 {
                 panic!("EOF reached - server可能已崩溃");
             }
@@ -266,7 +273,10 @@ fn test_tools_call_important() {
 
     let content = &result["content"][0];
     assert_eq!(content["type"], "text");
-    assert!(content["text"].as_str().unwrap().contains("3-Layer Pattern"));
+    assert!(content["text"]
+        .as_str()
+        .unwrap()
+        .contains("3-Layer Pattern"));
 }
 
 #[test]

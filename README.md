@@ -237,6 +237,12 @@ pub enum MemoryType {
 
 **ClaudeMem now supports Model Context Protocol (MCP) for seamless integration with Claude Code!**
 
+### 📚 Documentation
+
+- **[Integration Guide](./docs/CLAUDE_CODE_INTEGRATION.md)** - Complete setup and usage guide
+- **[Troubleshooting](./docs/TROUBLESHOOTING.md)** - Common issues and solutions
+- **[API Documentation](./docs/API.md)** - Detailed API reference
+
 ### Quick Start with Claude Code
 
 ```bash

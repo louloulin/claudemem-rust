@@ -1,9 +1,9 @@
 // Performance benchmarks for claudemem-store
 // Uses Criterion.rs for accurate measurements and comparisons
 
-use criterion::{criterion_group, criterion_main, Criterion};
 use claudemem_core::{Memory, MemoryType, Observation, ObservationType};
 use claudemem_store::MemStore;
+use criterion::{criterion_group, criterion_main, Criterion};
 
 fn test_memory() -> Memory {
     Memory::new(

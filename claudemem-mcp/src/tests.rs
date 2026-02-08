@@ -1,6 +1,6 @@
 #[cfg(test)]
 mod tests {
-    use crate::prompts::{list_prompts, get_prompt, PROMPT_SUMMARIZE, PROMPT_SEARCH_HELP};
+    use crate::prompts::{get_prompt, list_prompts, PROMPT_SEARCH_HELP, PROMPT_SUMMARIZE};
     use crate::resources::{list_resources, ParsedUri};
     use crate::server::{McpServer, McpServerConfig};
     use crate::types::*;
@@ -85,17 +85,26 @@ mod tests {
 
     #[test]
     fn test_uri_parsing() {
-        assert!(matches!(ParsedUri::parse("claudemem://sessions"), ParsedUri::SessionsList));
+        assert!(matches!(
+            ParsedUri::parse("claudemem://sessions"),
+            ParsedUri::SessionsList
+        ));
         assert!(matches!(
             ParsedUri::parse("claudemem://sessions/abc123"),
             ParsedUri::Session(id) if id == "abc123"
         ));
-        assert!(matches!(ParsedUri::parse("claudemem://summaries"), ParsedUri::SummariesList));
+        assert!(matches!(
+            ParsedUri::parse("claudemem://summaries"),
+            ParsedUri::SummariesList
+        ));
         assert!(matches!(
             ParsedUri::parse("claudemem://summaries/xyz789"),
             ParsedUri::Summary(id) if id == "xyz789"
         ));
-        assert!(matches!(ParsedUri::parse("claudemem://unknown"), ParsedUri::Unknown));
+        assert!(matches!(
+            ParsedUri::parse("claudemem://unknown"),
+            ParsedUri::Unknown
+        ));
     }
 
     #[test]

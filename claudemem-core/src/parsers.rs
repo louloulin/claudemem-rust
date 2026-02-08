@@ -587,6 +587,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::needless_borrow)]
     fn test_extract_metadata_default() {
         let xml = "<transcript></transcript>";
         let parser = TranscriptParser::new();

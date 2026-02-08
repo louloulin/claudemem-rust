@@ -24,9 +24,10 @@ pub trait Validated<T: Validate> {
 
 impl<T: Validate> Validated<T> for Json<T> {
     fn validate_payload(self) -> ApiResult<T> {
-        self.0.validate().map(|_| self.0).map_err(|e| {
-            ApiError::Validation(format!("Request validation failed: {}", e))
-        })
+        self.0
+            .validate()
+            .map(|_| self.0)
+            .map_err(|e| ApiError::Validation(format!("Request validation failed: {}", e)))
     }
 }
 

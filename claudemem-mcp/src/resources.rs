@@ -188,7 +188,10 @@ pub fn read_resource(daemon_url: &str, uri: &str) -> Result<ResourceContents, Mc
         }
         ParsedUri::Unknown => {
             warn!("Unknown resource URI: {}", uri);
-            Err(McpError::InvalidRequest(format!("Unknown resource URI: {}", uri)))
+            Err(McpError::InvalidRequest(format!(
+                "Unknown resource URI: {}",
+                uri
+            )))
         }
     }
 }

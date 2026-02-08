@@ -4,15 +4,13 @@ use super::{ContextSection, SectionContext};
 use crate::error::Result;
 
 /// Header section - provides context metadata and project information
-#[derive(Debug, Clone)]
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub struct HeaderSection {
     /// Custom title
     custom_title: Option<String>,
     /// Include system info
     include_system_info: bool,
 }
-
 
 impl HeaderSection {
     /// Create a new header section
@@ -95,9 +93,7 @@ impl ContextSection for HeaderSection {
     }
 
     fn build(&self, ctx: &mut SectionContext) -> Result<String> {
-        let title = self
-            .custom_title.as_deref()
-            .unwrap_or("Claude-Mem Context");
+        let title = self.custom_title.as_deref().unwrap_or("Claude-Mem Context");
 
         self.format_header(ctx, title)
     }

@@ -175,7 +175,7 @@ impl MigrationRegistry {
         &self,
         from: SchemaVersion,
         to: SchemaVersion,
-    ) -> Result<Vec<&Box<dyn Migration>>, MigrationError> {
+    ) -> Result<Vec<&dyn Migration>, MigrationError> {
         if from == to {
             return Ok(Vec::new());
         }
@@ -195,12 +195,16 @@ impl MigrationRegistry {
 
         if to_pos > from_pos {
             // Upgrade path
-            Ok(self.migrations[from_pos + 1..=to_pos].iter().collect())
+            Ok(self.migrations[from_pos + 1..=to_pos]
+                .iter()
+                .map(|m| m.as_ref())
+                .collect())
         } else {
             // Downgrade path (reverse order)
             Ok(self.migrations[to_pos + 1..=from_pos]
                 .iter()
                 .rev()
+                .map(|m| m.as_ref())
                 .collect())
         }
     }

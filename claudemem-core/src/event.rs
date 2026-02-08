@@ -180,7 +180,7 @@ mod tests {
 
         // Subscribe to events
         bus.subscribe("test.*", |event| {
-            Ok(Event::new(Topic::new("test.response"), event.data)?)
+            Event::new(Topic::new("test.response"), event.data)
         });
 
         // Publish event

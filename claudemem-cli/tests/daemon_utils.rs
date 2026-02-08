@@ -194,7 +194,10 @@ fn test_stop_without_pidfile() {
     // Stop should handle missing PID file gracefully
     let result = remove_pid_file(&config.pidfile_path);
 
-    assert!(result.is_ok(), "Stop should handle missing PID file gracefully");
+    assert!(
+        result.is_ok(),
+        "Stop should handle missing PID file gracefully"
+    );
     assert!(!config.pidfile_path.exists());
 }
 
@@ -229,8 +232,7 @@ fn test_concurrent_log_operations() {
     // Create multiple log files
     for i in 0..5 {
         let log_file = config.log_dir.join(format!("test{}.log", i));
-        fs::write(&log_file, format!("Log content {}", i))
-            .expect("Failed to write log file");
+        fs::write(&log_file, format!("Log content {}", i)).expect("Failed to write log file");
     }
 
     // Count log files

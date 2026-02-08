@@ -1,9 +1,9 @@
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
-use claudemem_store::MemStore;
+use chrono::Utc;
 use claudemem_core::{Observation, ObservationType};
+use claudemem_store::MemStore;
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
 use std::collections::HashMap;
 use tempfile::TempDir;
-use chrono::Utc;
 
 fn create_test_observation(session_id: &str, seq: u64) -> Observation {
     let mut metadata = HashMap::new();
@@ -25,15 +25,15 @@ fn create_test_observation(session_id: &str, seq: u64) -> Observation {
 fn bench_write(c: &mut Criterion) {
     let mut group = c.benchmark_group("write");
     group.sample_size(10);
-    
+
     for size in [100, 1000].iter() {
         group.throughput(Throughput::Elements(*size as u64));
-        
+
         group.bench_with_input(BenchmarkId::from_parameter(size), size, |b, &size| {
             let temp_dir = TempDir::new().unwrap();
             let store_path = temp_dir.path().join("test.cmem");
             let mut store = MemStore::create(&store_path).unwrap();
-            
+
             b.iter(|| {
                 for i in 0..size {
                     let obs = create_test_observation("test-session", i);
@@ -42,7 +42,7 @@ fn bench_write(c: &mut Criterion) {
             });
         });
     }
-    
+
     group.finish();
 }
 

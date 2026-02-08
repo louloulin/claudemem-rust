@@ -69,12 +69,15 @@ pub fn list_prompts() -> Result<ListPromptsResult, McpError> {
             arguments: Some(vec![
                 PromptArgument {
                     name: "max_items".to_string(),
-                    description: "Maximum number of observations to summarize (default: 10)".to_string(),
+                    description: "Maximum number of observations to summarize (default: 10)"
+                        .to_string(),
                     required: Some(false),
                 },
                 PromptArgument {
                     name: "focus".to_string(),
-                    description: "Focus area for summarization (e.g., 'errors', 'decisions', 'patterns')".to_string(),
+                    description:
+                        "Focus area for summarization (e.g., 'errors', 'decisions', 'patterns')"
+                            .to_string(),
                     required: Some(false),
                 },
             ]),
@@ -82,13 +85,12 @@ pub fn list_prompts() -> Result<ListPromptsResult, McpError> {
         Prompt {
             name: PROMPT_SEARCH_HELP.to_string(),
             description: "Get guidance on effective memory search strategies".to_string(),
-            arguments: Some(vec![
-                PromptArgument {
-                    name: "query_type".to_string(),
-                    description: "Type of query: 'semantic', 'keyword', 'timeline', or 'hybrid'".to_string(),
-                    required: Some(false),
-                },
-            ]),
+            arguments: Some(vec![PromptArgument {
+                name: "query_type".to_string(),
+                description: "Type of query: 'semantic', 'keyword', 'timeline', or 'hybrid'"
+                    .to_string(),
+                required: Some(false),
+            }]),
         },
         Prompt {
             name: PROMPT_SESSION_CONTEXT.to_string(),
@@ -96,12 +98,14 @@ pub fn list_prompts() -> Result<ListPromptsResult, McpError> {
             arguments: Some(vec![
                 PromptArgument {
                     name: "session_id".to_string(),
-                    description: "Session ID to extract context from (default: current session)".to_string(),
+                    description: "Session ID to extract context from (default: current session)"
+                        .to_string(),
                     required: Some(false),
                 },
                 PromptArgument {
                     name: "include_observations".to_string(),
-                    description: "Whether to include observation details (default: true)".to_string(),
+                    description: "Whether to include observation details (default: true)"
+                        .to_string(),
                     required: Some(false),
                 },
             ]),
@@ -112,12 +116,14 @@ pub fn list_prompts() -> Result<ListPromptsResult, McpError> {
             arguments: Some(vec![
                 PromptArgument {
                     name: "language".to_string(),
-                    description: "Programming language to focus on (e.g., 'rust', 'typescript')".to_string(),
+                    description: "Programming language to focus on (e.g., 'rust', 'typescript')"
+                        .to_string(),
                     required: Some(false),
                 },
                 PromptArgument {
                     name: "aspect".to_string(),
-                    description: "Analysis aspect: 'patterns', 'decisions', 'errors', or 'all'".to_string(),
+                    description: "Analysis aspect: 'patterns', 'decisions', 'errors', or 'all'"
+                        .to_string(),
                     required: Some(false),
                 },
             ]),
@@ -128,7 +134,10 @@ pub fn list_prompts() -> Result<ListPromptsResult, McpError> {
 }
 
 /// Get a specific prompt template by name
-pub fn get_prompt(name: &str, args: Option<serde_json::Value>) -> Result<GetPromptResult, McpError> {
+pub fn get_prompt(
+    name: &str,
+    args: Option<serde_json::Value>,
+) -> Result<GetPromptResult, McpError> {
     debug!(%name, "Getting prompt template");
 
     match name {
@@ -410,7 +419,11 @@ mod tests {
     fn test_prompt_arguments() {
         let result = list_prompts().unwrap();
 
-        let summarize = result.prompts.iter().find(|p| p.name == PROMPT_SUMMARIZE).unwrap();
+        let summarize = result
+            .prompts
+            .iter()
+            .find(|p| p.name == PROMPT_SUMMARIZE)
+            .unwrap();
         assert!(summarize.arguments.is_some());
         let args = summarize.arguments.as_ref().unwrap();
         assert_eq!(args.len(), 2);

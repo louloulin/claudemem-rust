@@ -128,7 +128,8 @@ pub async fn get_timeline(session_id: String) -> napi::Result<Vec<TimelineEntry>
     // Use ObservationsStore instead of MemStore (which has TODO implementation)
     let observations = with_observations(|obs_store| {
         // Clone the observations since we can't return references from the closure
-        Ok(obs_store.get_timeline_by_session(&session_id)
+        Ok(obs_store
+            .get_timeline_by_session(&session_id)
             .into_iter()
             .map(|o| o.clone())
             .collect::<Vec<_>>())

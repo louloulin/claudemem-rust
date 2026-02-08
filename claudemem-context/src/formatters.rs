@@ -1,6 +1,5 @@
 //! Context formatters for output generation
 
-
 /// Formatter types
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FormatterType {

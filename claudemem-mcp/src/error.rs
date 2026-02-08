@@ -35,11 +35,11 @@ impl McpError {
     /// Convert to JSON-RPC error code
     pub fn to_jsonrpc_code(&self) -> i32 {
         match self {
-            McpError::InvalidRequest(_) => -32600,  // Invalid Request
-            McpError::UnknownTool(_) => -32601,     // Method not found
-            McpError::JsonSerialization(_) => -32700, // Parse error
+            McpError::InvalidRequest(_) => -32600,      // Invalid Request
+            McpError::UnknownTool(_) => -32601,         // Method not found
+            McpError::JsonSerialization(_) => -32700,   // Parse error
             McpError::ToolExecutionFailed(_) => -32603, // Internal error
-            _ => -32603, // Internal error
+            _ => -32603,                                // Internal error
         }
     }
 

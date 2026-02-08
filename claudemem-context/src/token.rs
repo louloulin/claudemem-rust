@@ -9,8 +9,7 @@ use serde::{Deserialize, Serialize};
 use tiktoken_rs::{o200k_base_singleton, p50k_base_singleton, r50k_base_singleton};
 
 /// Token counting strategy
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[derive(Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum TokenStrategy {
     /// Use tiktoken-rs for accurate counting (slower but accurate)
     #[default]
@@ -20,7 +19,6 @@ pub enum TokenStrategy {
     /// Use word-based estimation
     WordBased,
 }
-
 
 /// Model-specific token configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]

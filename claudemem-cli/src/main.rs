@@ -8,7 +8,7 @@ use tracing::info;
 mod daemon_cmd;
 mod import_export;
 
-use daemon_cmd::{daemon_start, daemon_stop, daemon_status};
+use daemon_cmd::{daemon_start, daemon_status, daemon_stop};
 use import_export::{export_to_json, import_from_sqlite};
 
 #[derive(Parser)]
@@ -206,7 +206,11 @@ async fn main() -> anyhow::Result<()> {
 
             Ok(())
         }
-        Commands::DaemonStart { store, pidfile, log_dir } => {
+        Commands::DaemonStart {
+            store,
+            pidfile,
+            log_dir,
+        } => {
             info!("Starting daemon with store at {}", store);
             daemon_start(store, pidfile, log_dir)?;
             Ok(())

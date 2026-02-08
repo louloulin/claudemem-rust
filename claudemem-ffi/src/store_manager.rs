@@ -69,11 +69,9 @@ pub async fn initialize_store(db_path: String) -> napi::Result<()> {
     }
 
     // Use try_set to detect if another thread initialized first
-    STORE_STATE.set(Arc::new(RwLock::new(state))).map_err(|_| {
-        napi::Error::from_reason(
-            "Store is already initialized".to_string(),
-        )
-    })?;
+    STORE_STATE
+        .set(Arc::new(RwLock::new(state)))
+        .map_err(|_| napi::Error::from_reason("Store is already initialized".to_string()))?;
 
     info!("All stores initialized successfully");
     Ok(())
@@ -229,7 +227,7 @@ mod tests {
     #[test]
     fn test_initialization_check() {
         cleanup(); // Ensure clean state
-        // Before initialization
+                   // Before initialization
         assert!(!is_initialized());
     }
 
@@ -238,7 +236,9 @@ mod tests {
         cleanup(); // Ensure clean state (memstore = None)
 
         let temp_dir = tempfile::tempdir().unwrap();
-        let db_path = temp_dir.path().join(format!("test-{}.cmem", uuid::Uuid::new_v4()));
+        let db_path = temp_dir
+            .path()
+            .join(format!("test-{}.cmem", uuid::Uuid::new_v4()));
 
         // Try to initialize - may fail if another test already initialized the global state
         let init_result = initialize_store(db_path.to_str().unwrap().to_string()).await;
@@ -253,7 +253,10 @@ mod tests {
         } else {
             // Another test already initialized the global state (OnceLock limitation)
             // This is acceptable - the test passes if we can detect the state
-            assert!(init_result.unwrap_err().to_string().contains("already initialized"));
+            assert!(init_result
+                .unwrap_err()
+                .to_string()
+                .contains("already initialized"));
         }
     }
 
@@ -264,12 +267,18 @@ mod tests {
         let db_path = temp_dir.path().join("test.cmem");
 
         // First initialization - skip if already initialized by another test
-        if initialize_store(db_path.to_str().unwrap().to_string()).await.is_ok() {
+        if initialize_store(db_path.to_str().unwrap().to_string())
+            .await
+            .is_ok()
+        {
             // Second initialization should fail
             let result = initialize_store(db_path.to_str().unwrap().to_string()).await;
 
             assert!(result.is_err());
-            assert!(result.unwrap_err().to_string().contains("already initialized"));
+            assert!(result
+                .unwrap_err()
+                .to_string()
+                .contains("already initialized"));
 
             // Cleanup
             shutdown_store().await.unwrap();
@@ -295,14 +304,17 @@ mod tests {
     async fn test_with_observations() {
         cleanup(); // Ensure clean state
         let temp_dir = tempfile::tempdir().unwrap();
-        let db_path = temp_dir.path().join(format!("test-{}.cmem", uuid::Uuid::new_v4()));
+        let db_path = temp_dir
+            .path()
+            .join(format!("test-{}.cmem", uuid::Uuid::new_v4()));
 
         // Try to initialize - skip if already initialized
-        if initialize_store(db_path.to_str().unwrap().to_string()).await.is_ok() {
+        if initialize_store(db_path.to_str().unwrap().to_string())
+            .await
+            .is_ok()
+        {
             // Test with_observations
-            let result = with_observations(|obs| {
-                Ok(obs.count())
-            }).await;
+            let result = with_observations(|obs| Ok(obs.count())).await;
 
             assert!(result.is_ok());
             assert_eq!(result.unwrap(), 0);
@@ -317,14 +329,17 @@ mod tests {
     async fn test_with_sessions() {
         cleanup(); // Ensure clean state
         let temp_dir = tempfile::tempdir().unwrap();
-        let db_path = temp_dir.path().join(format!("test-{}.cmem", uuid::Uuid::new_v4()));
+        let db_path = temp_dir
+            .path()
+            .join(format!("test-{}.cmem", uuid::Uuid::new_v4()));
 
         // Try to initialize - skip if already initialized
-        if initialize_store(db_path.to_str().unwrap().to_string()).await.is_ok() {
+        if initialize_store(db_path.to_str().unwrap().to_string())
+            .await
+            .is_ok()
+        {
             // Test with_sessions
-            let result = with_sessions(|sessions| {
-                Ok(sessions.count())
-            }).await;
+            let result = with_sessions(|sessions| Ok(sessions.count())).await;
 
             assert!(result.is_ok());
             assert_eq!(result.unwrap(), 0);
