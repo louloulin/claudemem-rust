@@ -25,7 +25,7 @@ impl PidFile {
 
     /// 使用默认路径创建PID文件管理器
     pub fn default_path() -> Self {
-        Self::new(crate::config::DEFAULT_PID_FILE)
+        Self::new(crate::defaults::DEFAULT_PID_FILE)
     }
 
     /// 写入当前进程PID

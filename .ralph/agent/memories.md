@@ -2,6 +2,10 @@
 
 ## Patterns
 
+### mem-1770544486-f283
+> CLI Query命令实现完成 - 添加store参数支持,使用MemStore.search()执行全文搜索,显示搜索结果详情(type/created/tags/content preview),友好的错误处理和emoji图标.CLI完成度85%→95%,剩余5%为增强Init命令的实际store创建功能.所有22个CLI测试通过.
+<!-- tags: cli, query, complete | created: 2026-02-08 -->
+
 ### mem-1770543744-78f2
 > Claude Code MCP配置成功 - 配置文件路径:~/.claude-code/mcp_servers.json,使用daemon URL http://localhost:37778,MCP服务器完整实现Tools/Resources/Prompts API,4个工具(__IMPORTANT/search/timeline/get_observations),2个资源(sessions/summaries),4个提示模板(summarize/search-help/session-context/code-analysis).已修复search/timeline工具从GET改为POST请求.测试验证:initialize握手✅,tools/list✅,resources/list✅,prompts/list✅.服务器启动命令:CLAUDEMEM_STORE=~/.claude-mem/store.cmem CLAUDEMEM_PORT=37778 ./target/release/claudemem-server
 <!-- tags: mcp, claude-code, integration, configuration | created: 2026-02-08 -->

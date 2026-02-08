@@ -7,7 +7,7 @@
 //! - 健康检查
 //! - PID管理
 
-use crate::config;
+use crate::defaults;
 use crate::error::{DaemonError, DaemonResult};
 use crate::health::{HealthChecker, HealthStatus};
 use crate::pidfile::PidFile;
@@ -38,11 +38,11 @@ pub struct DaemonConfig {
 impl Default for DaemonConfig {
     fn default() -> Self {
         Self {
-            shutdown_timeout_secs: config::DEFAULT_SHUTDOWN_TIMEOUT_SECS,
-            health_check_interval_secs: config::DEFAULT_HEALTH_CHECK_INTERVAL_SECS,
-            pid_file: config::DEFAULT_PID_FILE.to_string(),
-            log_dir: config::DEFAULT_LOG_DIR.to_string(),
-            log_prefix: config::DEFAULT_LOG_PREFIX.to_string(),
+            shutdown_timeout_secs: defaults::DEFAULT_SHUTDOWN_TIMEOUT_SECS,
+            health_check_interval_secs: defaults::DEFAULT_HEALTH_CHECK_INTERVAL_SECS,
+            pid_file: defaults::DEFAULT_PID_FILE.to_string(),
+            log_dir: defaults::DEFAULT_LOG_DIR.to_string(),
+            log_prefix: defaults::DEFAULT_LOG_PREFIX.to_string(),
         }
     }
 }

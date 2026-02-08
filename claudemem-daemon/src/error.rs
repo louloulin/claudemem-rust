@@ -29,6 +29,10 @@ pub enum DaemonError {
     #[error("Logging configuration error: {0}")]
     Logging(String),
 
+    /// 配置文件错误
+    #[error("Configuration error: {0}")]
+    Config(String),
+
     /// IO错误
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),

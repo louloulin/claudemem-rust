@@ -7,12 +7,14 @@
 //! - 日志管理和轮转
 //! - PID文件管理
 
+pub mod config;
 pub mod daemon;
 pub mod error;
 pub mod health;
 pub mod pidfile;
 pub mod signal;
 
+pub use config::{ConfigFile, ConfigLoader};
 pub use daemon::Daemon;
 pub use error::{DaemonError, DaemonResult};
 pub use health::HealthChecker;
@@ -23,7 +25,7 @@ pub use signal::SignalHandler;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// 默认配置值
-pub mod config {
+pub mod defaults {
     /// 默认优雅关闭超时(秒)
     pub const DEFAULT_SHUTDOWN_TIMEOUT_SECS: u64 = 30;
 
