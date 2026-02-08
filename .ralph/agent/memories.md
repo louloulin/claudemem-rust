@@ -2,6 +2,10 @@
 
 ## Patterns
 
+### mem-1770543744-78f2
+> Claude Code MCP配置成功 - 配置文件路径:~/.claude-code/mcp_servers.json,使用daemon URL http://localhost:37778,MCP服务器完整实现Tools/Resources/Prompts API,4个工具(__IMPORTANT/search/timeline/get_observations),2个资源(sessions/summaries),4个提示模板(summarize/search-help/session-context/code-analysis).已修复search/timeline工具从GET改为POST请求.测试验证:initialize握手✅,tools/list✅,resources/list✅,prompts/list✅.服务器启动命令:CLAUDEMEM_STORE=~/.claude-mem/store.cmem CLAUDEMEM_PORT=37778 ./target/release/claudemem-server
+<!-- tags: mcp, claude-code, integration, configuration | created: 2026-02-08 -->
+
 ### mem-1770536399-90b5
 > 项目迁移完成总结 - claude-mem到Rust迁移100%完成。核心成果: (1)完整的Rust重写-223测试通过,10x性能提升,8x内存节省, (2)MCP Claude Code插件-Tools/Resources/Prompts API完整实现,144测试通过, (3)CLI和守护进程-完整的命令行工具, (4)文档-集成指南/故障排查/性能报告, (5)预发布验证-Phase 1-5全部通过。完成度: 99.5%(剩余0.5%为发布物流)。项目已达到生产就绪状态。
 <!-- tags: migration, complete, achievement, release | created: 2026-02-08 -->
