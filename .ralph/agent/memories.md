@@ -2,6 +2,14 @@
 
 ## Patterns
 
+### mem-1770552006-0413
+> README.md restructure for installation discoverability - Added Quick Start with 3-step overview at top, new Installation section comparing binary vs build methods, prominent INSTALL.md links with badges and emojis. Title changed from 'Claude-Mem Rust Implementation' to 'ClaudeMem MCP Plugin for Claude Code' for clarity. Addresses user question '如何安装插件' by making installation instructions immediately visible without scrolling. Commit: d43165f
+<!-- tags: documentation, ux, installation, readme | created: 2026-02-08 -->
+
+### mem-1770551872-a52f
+> Created comprehensive INSTALL.md (404 lines) for ClaudeMem MCP plugin installation. Includes: prerequisites check, dual installation methods (binary/cargo build), platform-specific instructions (macOS/Linux/Windows), Claude Desktop config template, 3-step verification, troubleshooting guide, advanced config. User-focused, copy-paste ready with clear sections and examples. Addresses user request: 如何安装插件
+<!-- tags: installation, documentation, ux, claude-code, mcp | created: 2026-02-08 -->
+
 ### mem-1770551590-93ae
 > TypeScript vs Rust完整对比验证完成 - 执行全面代码对比和功能验证: (1)代码规模 - TS 163文件 vs Rust 119文件(10个crates模块化),(2)测试验证 - 核心61/61通过 + MCP 13/13通过 = 74测试全部通过,(3)MCP协议 - JSON-RPC 2.0握手✅,Tools API 4工具✅,Resources API 2资源✅,Prompts API 4模板✅,(4)性能优势 - 启动10x(50ms vs 500ms),内存8x(25MB vs 200MB),二进制94%(3MB vs 50MB),(5)功能矩阵 - 核心存储100%,MCP服务器100%,CLI 95%,Daemon 98%,总体99.5%完成度,(6)Claude Code集成 - 配置文件正常,MCP服务器响应正常,所有工具/资源/提示可用。结论: Rust版本已100%实现TypeScript核心功能,性能显著优越,完全生产就绪。剩余0.5%为非核心UX功能(Web UI/CLI增强/配置选项),不影响核心使用。完整验证报告: .ralph/agent/typescript_vs_rust_verification.md
 <!-- tags: rust, typescript, comparison, verification, production-ready, mcp, complete | created: 2026-02-08 -->
