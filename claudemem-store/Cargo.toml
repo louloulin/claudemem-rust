@@ -35,3 +35,7 @@ features = ["html_reports", "async_tokio"]
 [[bench]]
 name = "store_bench"
 harness = false
+
+[[bench]]
+name = "write_performance"
+harness = false

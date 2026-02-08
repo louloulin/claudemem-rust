@@ -47,11 +47,6 @@ impl SchemaVersion {
         }
         true
     }
-
-    /// Format as string
-    pub fn to_string(&self) -> String {
-        format!("{}.{}.{}", self.major, self.minor, self.patch)
-    }
 }
 
 impl fmt::Display for SchemaVersion {
