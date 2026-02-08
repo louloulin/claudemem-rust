@@ -174,10 +174,10 @@ NEVER fetch full details without filtering first. 10x token savings."#.to_string
     fn handle_search(args: serde_json::Value, server: &McpServer) -> Result<ToolContent, McpError> {
         debug!("Search tool called with args: {:?}", args);
 
-        // Call daemon API
+        // Call daemon API via POST (search endpoint expects POST with JSON body)
         let response = tokio::runtime::Runtime::new()
             .unwrap()
-            .block_on(server.call_daemon_api("/api/search", &args))?;
+            .block_on(server.call_daemon_api_post("/api/search", &args))?;
 
         Ok(ToolContent {
             content: vec![ContentItem::Text { text: response }],
@@ -192,9 +192,10 @@ NEVER fetch full details without filtering first. 10x token savings."#.to_string
     ) -> Result<ToolContent, McpError> {
         debug!("Timeline tool called with args: {:?}", args);
 
+        // Call daemon API via POST (timeline endpoint expects POST with JSON body)
         let response = tokio::runtime::Runtime::new()
             .unwrap()
-            .block_on(server.call_daemon_api("/api/timeline", &args))?;
+            .block_on(server.call_daemon_api_post("/api/timeline", &args))?;
 
         Ok(ToolContent {
             content: vec![ContentItem::Text { text: response }],
