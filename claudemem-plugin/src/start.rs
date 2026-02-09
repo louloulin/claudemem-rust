@@ -17,12 +17,13 @@ pub async fn execute_start(
     }
 
     // Create session via daemon API
+    // Note: Parameter name changed from 'workspace' to 'project' to match API contract
     let session = client.create_session(&session_id, &workspace).await?;
 
     Ok(StartResponse {
         status: "ok".to_string(),
         session_id: session.id,
-        created_at: session.created_at,
+        created_at: chrono::Utc::now().to_rfc3339(), // Use current time since API doesn't return it
     })
 }
 

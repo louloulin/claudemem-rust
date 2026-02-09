@@ -45,19 +45,19 @@ impl DaemonClient {
     pub async fn create_session(
         &self,
         session_id: &str,
-        workspace: &str,
-    ) -> PluginResult<SessionResponse> {
+        project: &str,
+    ) -> PluginResult<CreateSessionResponse> {
         let url = format!("{}/api/sessions", self.base_url);
 
         #[derive(serde::Serialize)]
         struct CreateSessionRequest {
-            id: String,
-            workspace: String,
+            project: String,
+            user_prompt: String,
         }
 
         let request = CreateSessionRequest {
-            id: session_id.to_string(),
-            workspace: workspace.to_string(),
+            project: project.to_string(),
+            user_prompt: "Claude Code session started".to_string(), // Default prompt
         };
 
         let response = self.client.post(&url).json(&request).send().await?;
@@ -69,7 +69,7 @@ impl DaemonClient {
             )));
         }
 
-        let session: SessionResponse = response.json().await?;
+        let session: CreateSessionResponse = response.json().await?;
         Ok(session)
     }
 
@@ -140,10 +140,8 @@ impl DaemonClient {
 
 /// Session creation response
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SessionResponse {
+pub struct CreateSessionResponse {
     pub id: String,
-    pub created_at: String,
 }
 
 /// Observation creation response
