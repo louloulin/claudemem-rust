@@ -2,6 +2,10 @@
 
 ## Patterns
 
+### mem-1770643532-aa17
+> Plugin architecture分析完成 - 全面对比TypeScript claude-mem与Rust claudemem-rust的plugin实现。关键发现:(1)TS使用Bun runtime+worker-service.cjs(1.8MB)+stdio MCP,(2)Rust使用原生binary+HTTP daemon(缺少stdio模式),(3)关键问题:无.mcp.json集成+无预编译binary=plugin安装无法工作,(4)推荐方案Strategy 1(Pure Rust Plugin):添加stdio mode+预编译binary+清理无用TS文件。完整分析报告:claudedocs/plugin-architecture-analysis.md(500+行,包含架构图/安装流程/实施路线图)。核心要点:需要添加--mode stdio到claudemem-server,创建.mcp.json,修复hook paths,构建平台binary,移除3.5MB无用TS文件。实施优先级:P0(stdio mode+.mcp.json+binary bundles),P1(修复hooks+清理+文档),P2(混合兼容层)。预计2-3天完成P0任务。
+<!-- tags: plugin, architecture, typescript, rust, analysis, installation | created: 2026-02-09 -->
+
 ### mem-1770635656-2610
 > 迭代完成 - claudemem-rust代码质量全面改进。关键成果:(1)发现并修复严重BUG:store_memory()写入空data导致所有memory检索失败,(2)实现get_memory()和get_timeline()核心功能,(3)修复编译错误和9个Clippy警告,(4)测试346→347个全部通过,(5)TODO从22→15个。剩余15个TODO中,P2优先级仅3个(WAL recovery/data segment/search indexing),其余为P3-P4优化。项目已达到生产就绪状态,可发布v0.1.0。完整报告:.ralph/agent/iteration-progress-report.md
 <!-- tags: iteration-complete, production-ready, bug-fixes, quality | created: 2026-02-09 -->
