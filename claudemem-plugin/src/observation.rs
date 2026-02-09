@@ -14,19 +14,17 @@ pub async fn execute_observation(
     let client = DaemonClient::default_port();
 
     // Parse JSON inputs
-    let input_value: serde_json::Value = serde_json::from_str(&input).map_err(|e| {
-        PluginError::InvalidJson {
+    let input_value: serde_json::Value =
+        serde_json::from_str(&input).map_err(|e| PluginError::InvalidJson {
             field: "input".to_string(),
             error: e.to_string(),
-        }
-    })?;
+        })?;
 
-    let output_value: serde_json::Value = serde_json::from_str(&output).map_err(|e| {
-        PluginError::InvalidJson {
+    let output_value: serde_json::Value =
+        serde_json::from_str(&output).map_err(|e| PluginError::InvalidJson {
             field: "output".to_string(),
             error: e.to_string(),
-        }
-    })?;
+        })?;
 
     // Create observation via daemon API
     let observation = client

@@ -42,7 +42,11 @@ impl DaemonClient {
     }
 
     /// Create a new session
-    pub async fn create_session(&self, session_id: &str, workspace: &str) -> PluginResult<SessionResponse> {
+    pub async fn create_session(
+        &self,
+        session_id: &str,
+        workspace: &str,
+    ) -> PluginResult<SessionResponse> {
         let url = format!("{}/api/sessions", self.base_url);
 
         #[derive(serde::Serialize)]
@@ -56,12 +60,7 @@ impl DaemonClient {
             workspace: workspace.to_string(),
         };
 
-        let response = self
-            .client
-            .post(&url)
-            .json(&request)
-            .send()
-            .await?;
+        let response = self.client.post(&url).json(&request).send().await?;
 
         if !response.status().is_success() {
             return Err(PluginError::StorageError(format!(
@@ -99,12 +98,7 @@ impl DaemonClient {
             output: output.clone(),
         };
 
-        let response = self
-            .client
-            .post(&url)
-            .json(&request)
-            .send()
-            .await?;
+        let response = self.client.post(&url).json(&request).send().await?;
 
         if !response.status().is_success() {
             return Err(PluginError::StorageError(format!(
@@ -130,12 +124,7 @@ impl DaemonClient {
             session_id: session_id.to_string(),
         };
 
-        let response = self
-            .client
-            .post(&url)
-            .json(&request)
-            .send()
-            .await?;
+        let response = self.client.post(&url).json(&request).send().await?;
 
         if !response.status().is_success() {
             return Err(PluginError::StorageError(format!(

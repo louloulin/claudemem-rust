@@ -106,14 +106,8 @@ async fn main() {
             output,
             timestamp,
         } => {
-            let response = observation::execute_observation(
-                session_id,
-                tool,
-                input,
-                output,
-                timestamp,
-            )
-            .await;
+            let response =
+                observation::execute_observation(session_id, tool, input, output, timestamp).await;
             match response {
                 Ok(r) => {
                     println!("{}", serde_json::to_string(&r).unwrap());

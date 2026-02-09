@@ -44,7 +44,7 @@ impl PluginError {
     pub fn exit_code(&self) -> i32 {
         match self {
             PluginError::InvalidJson { .. } => 2, // Input error
-            _ => 1, // General error
+            _ => 1,                               // General error
         }
     }
 }

@@ -5,8 +5,8 @@
 use crate::daemon::DaemonConfig;
 use crate::error::{DaemonError, DaemonResult};
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
 use std::fs;
+use std::path::{Path, PathBuf};
 
 /// 配置文件结构
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -200,30 +200,30 @@ impl ConfigLoader {
     /// 从文件加载配置
     pub fn load_from_file(path: &Path) -> DaemonResult<ConfigFile> {
         let content = fs::read_to_string(path).map_err(|e| {
-            DaemonError::Config(format!("Failed to read config file {}: {}", path.display(), e))
+            DaemonError::Config(format!(
+                "Failed to read config file {}: {}",
+                path.display(),
+                e
+            ))
         })?;
 
         let ext = path.extension().and_then(|s| s.to_str());
 
         match ext {
-            Some("yml") | Some("yaml") => {
-                Self::load_from_yaml(&content).map_err(|e| {
-                    DaemonError::Config(format!(
-                        "Failed to parse YAML config {}: {}",
-                        path.display(),
-                        e
-                    ))
-                })
-            }
-            Some("toml") => {
-                Self::load_from_toml(&content).map_err(|e| {
-                    DaemonError::Config(format!(
-                        "Failed to parse TOML config {}: {}",
-                        path.display(),
-                        e
-                    ))
-                })
-            }
+            Some("yml") | Some("yaml") => Self::load_from_yaml(&content).map_err(|e| {
+                DaemonError::Config(format!(
+                    "Failed to parse YAML config {}: {}",
+                    path.display(),
+                    e
+                ))
+            }),
+            Some("toml") => Self::load_from_toml(&content).map_err(|e| {
+                DaemonError::Config(format!(
+                    "Failed to parse TOML config {}: {}",
+                    path.display(),
+                    e
+                ))
+            }),
             _ => Err(DaemonError::Config(format!(
                 "Unsupported config file format: {:?}",
                 ext

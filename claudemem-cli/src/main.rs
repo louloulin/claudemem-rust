@@ -137,7 +137,11 @@ async fn main() -> anyhow::Result<()> {
 
             Ok(())
         }
-        Commands::Query { query, limit, store } => {
+        Commands::Query {
+            query,
+            limit,
+            store,
+        } => {
             use std::path::Path;
 
             info!("Querying: {} (limit: {}, store: {})", query, limit, store);
@@ -172,7 +176,11 @@ async fn main() -> anyhow::Result<()> {
                                 println!("   Tags: {}", mem.tags.join(", "));
                                 // Show preview of content (first 100 chars)
                                 let preview = mem.content.chars().take(100).collect::<String>();
-                                println!("   Content: {}{}", preview, if mem.content.len() > 100 { "..." } else { "" });
+                                println!(
+                                    "   Content: {}{}",
+                                    preview,
+                                    if mem.content.len() > 100 { "..." } else { "" }
+                                );
                                 println!();
                             }
                         }
