@@ -11,6 +11,7 @@ pub struct FooterSection {
 }
 
 impl FooterSection {
+    /// Creates a new footer section with default settings
     pub fn new() -> Self {
         Self {
             custom_text: None,
@@ -18,11 +19,13 @@ impl FooterSection {
         }
     }
 
+    /// Sets custom text for the footer (builder pattern)
     pub fn with_custom_text(mut self, text: impl Into<String>) -> Self {
         self.custom_text = Some(text.into());
         self
     }
 
+    /// Disables statistics in the footer (builder pattern)
     pub fn without_stats(mut self) -> Self {
         self.include_stats = false;
         self
