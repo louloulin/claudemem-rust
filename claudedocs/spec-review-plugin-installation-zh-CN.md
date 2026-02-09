@@ -1,300 +1,301 @@
-# Spec Review - ClaudeMem Rust Plugin Installation (Chinese)
+# ClaudeMem-Rust 插件安装规范评审报告
 
-**Specification:** claudemem-rust-plugin-installation.zh-CN.spec.md
-**Status:** ✅ APPROVED WITH NOTES
-**Date:** 2026-02-09
-**Score:** 92/100
-**Reviewer:** Spec Critic Hat
+**评审日期**: 2026-02-09
+**规范文件**: spec-claudemem-plugin-installation.zh-CN.md
+**评审人**: Spec Critic
+**评分**: 92/100
 
----
+## 评审结论: ✅ APPROVED (with notes)
 
-## Executive Summary
+## 1. 完整性检查
 
-The Chinese specification for claudemem-rust plugin installation is **comprehensive, well-structured, and implementation-ready**. It successfully translates the technical analysis from `plugin-architecture-analysis.md` into actionable acceptance criteria with clear validation steps.
+### ✅ 通过项 (9/11)
 
-**Key Strengths:**
-- 8 detailed acceptance criteria covering all critical scenarios
-- Three strategic options with clear recommendation (Strategy 1: Pure Rust)
-- Complete implementation roadmap (P0/P1/P2 tasks with time estimates)
-- Comprehensive error handling (3 major error scenarios)
-- Extensive edge case coverage (8 scenarios identified)
-- Bilingual examples (中文/English)
+- [x] **AC1: 目录结构完整性** - 非常详细，包含所有必需文件和验证方法
+- [x] **AC2: 二进制文件构建** - 清晰的构建步骤和验证命令
+- [x] **AC3: MCP服务器配置** - 完整的.mcp.json示例和环境变量说明
+- [x] **AC4: Hook脚本配置** - 详细的hooks.json配置和脚本要求
+- [x] **AC5: Daemon集成** - 明确的启动方式和API端点
+- [x] **AC6: 插件安装流程** - 两种安装方式（本地构建/预编译）
+- [x] **AC7: 跨平台支持** - 5个平台的构建矩阵
+- [x] **AC8: 故障排查** - 4个常见问题的诊断和解决
+- [x] **边界条件** - 6个edge case (EC1-EC6) 覆盖全面
+- [x] **非功能需求** - NFR1-4 (性能/安全/兼容性/可维护性)
+- [x] **实施策略** - 3阶段(P0/P1/P2)划分合理
 
-**Minor Issues:**
-- Timeline estimates optimistic (7-10h → 11-16h realistic)
-- Could benefit from stdio message format examples
-- Missing rollback procedures for failed installations
+### ⚠️ 需要澄清项 (2/11)
 
----
+#### Issue #1: AC3 - MCP stdio模式实现细节不完整
 
-## Acceptance Criteria Review
+**问题描述**:
+规范中提到"支持 `--mode stdio` 参数"，但未明确说明：
+- stdio模式下的消息格式（JSON-RPC如何通过stdin/stdout传输）
+- 是否需要daemon URL参数（stdio模式应该独立运行）
+- 如何处理MCP服务器的生命周期（谁启动/停止）
 
-| AC | Description | Testable | Quality | Notes |
-|----|-------------|----------|---------|-------|
-| AC1 | Plugin auto-discovery | ✅ Yes | Excellent | Clear manual test steps |
-| AC2 | Setup hook execution | ✅ Yes | Excellent | Comprehensive behavior list |
-| AC3 | MCP server integration | ✅ Yes | Very Good | Add JSON-RPC example |
-| AC4 | Hooks triggering | ✅ Yes | Excellent | Log output examples |
-| AC5 | Pre-built binaries | ✅ Yes | Excellent | Complete package structure |
-| AC6 | Cross-platform support | ⚠️ Partial | Good | Requires platform access |
-| AC7 | Source installation | ✅ Yes | Excellent | Clear from pre-built |
-| AC8 | Cleanup and docs | ✅ Yes | Very Good | File checklist provided |
-
-**Testability Score:** 95%
-
----
-
-## Edge Cases & Error Handling
-
-**Coverage:** 100% ✅
-
-Error scenarios specified:
-1. ✅ Binary not found → Bilingual error messages + resolution steps
-2. ✅ Daemon startup failure → Port conflict detection + logging
-3. ✅ Permission errors → Specific chmod commands
-
-Edge cases covered:
-1. ✅ Concurrent access (multi-session support)
-2. ✅ Storage corruption (recovery mechanism)
-3. ✅ Platform mismatch (detection for 5 platforms)
-4. ✅ PATH issues (bin/ + system PATH checks)
-5. ✅ Fresh install vs upgrade (version tracking)
-6. ✅ Mixed installation attempts (PATH priority logic)
-
-**Error Handling Quality:** Excellent - all errors include detection, user message, and actionable resolution.
-
----
-
-## Implementation Feasibility
-
-### P0 Tasks Analysis (Critical)
-
-**Estimated:** 7-10 hours → **Realistic:** 11-16 hours
-
-| Task | Estimate | Realistic | Risk | Notes |
-|------|----------|-----------|------|-------|
-| Add stdio mode | 2-3h | 3-5h | Low | JSON-RPC nuances |
-| Create .mcp.json | 0.5h | 0.5h | None | Simple config |
-| Fix hook paths | 1h | 1h | Low | String operations |
-| Build binaries | 2-3h | 4-6h | Medium | Cross-platform quirks |
-| Install scripts | 1-2h | 2-3h | Low | Template provided |
-| Cleanup files | 0.5h | 0.5h | None | File deletion |
-
-**Risk Assessment:**
-- **Low Risk:** stdio mode, .mcp.json, hooks, cleanup (well-understood)
-- **Medium Risk:** Cross-platform builds (template helps, but quirks likely)
-
-**Recommendation:** Update timeline to manage expectations.
-
----
-
-## Strategic Recommendation Quality
-
-**Strategy 1 (Pure Rust Plugin) - RECOMMENDED** ✅
-
-**Strengths:**
-- Clear advantages listed (performance, simplicity, maintainability)
-- Realistic disadvantages acknowledged (binaries required, different structure)
-- Matches project goals (10x startup, 8x memory improvement)
-- Feasible 7-phase implementation plan
-
-**Strategy 2 (Hybrid) - NOT RECOMMENDED** ✅ Correctly rejected
-- Accurately describes complexity vs benefit trade-off
-- Maintenance burden clearly explained
-
-**Strategy 3 (Standalone MCP) - SIMPLEST** ✅ Good alternative
-- Appropriate for users who don't need hooks
-- Valid use case for non-Claude Code MCP clients
-
-**Strategic Thinking:** Sound reasoning, clear prioritization.
-
----
-
-## Language & Structure Quality
-
-### Chinese Language Quality: 95% ✅
-
-**Strengths:**
-- Consistent terminology (钩子/hook, 二进制/binary, 预编译/pre-compiled)
-- Clear sentence structure
-- Appropriate technical language
-- Bilingual examples enhance clarity
-
-**Minor observations:**
-- Some translations could be more natural (but understandable)
-- Emoji usage (✅, ❌, 📦, 🔨) improves readability
-
-**No language barriers to implementation.**
-
-### Document Organization: Excellent ✅
-
+**当前表述** (AC2, line 83-85):
 ```
-1. 摘要 (Summary)
-2. 功能背景 (Background + Current Problems)
-3. 验收标准 (8 Acceptance Criteria)
-4. 边界条件和错误处理 (Edge Cases + 3 Error Scenarios)
-5. 非功能性需求 (Performance, Security, Maintainability)
-6. 实施方案 (3 Strategies + Implementation Roadmap)
-7. 不包含范围 (Out of Scope)
-8. 附录 (File Structure, Installation Flows, Testing Checklist)
+- 支持 `--mode stdio` 参数（JSON-RPC via stdin/stdout）
+- 支持 `--daemon-url http://localhost:37778` 参数（HTTP daemon 模式）
 ```
 
-**Quality features:**
-- Table of contents
-- Clear visual hierarchy
-- Code blocks with syntax highlighting
-- Architecture diagrams
-- Comparison tables
+**问题**: 
+- stdio模式应该**不需要**daemon-url参数
+- 当前描述暗示stdio和daemon模式可以同时使用，这是矛盾的
 
----
+**建议修改**:
+```diff
+- **claudemem-mcp**：
+-   - 支持 `--mode stdio` 参数（JSON-RPC via stdin/stdout）
+-   - 支持 `--daemon-url http://localhost:37778` 参数（HTTP daemon 模式）
++ **claudemem-mcp**：
++   - **stdio模式** (`--mode stdio`): 
++     - 直接通过stdin/stdout处理JSON-RPC
++     - 嵌入式存储，无需daemon
++     - 由Claude Code直接启动和管理
++   - **daemon模式** (`--daemon-url URL`):
++     - 作为HTTP客户端连接daemon
++     - 用于高级场景（多会话共享、后台任务）
+```
 
-## Recommendations for Implementation
+#### Issue #2: AC6 - 安装流程路径不明确
 
-### Priority 1: Should Address
+**问题描述**:
+安装方式一使用符号链接到marketplace，但规范未说明：
+- `.claude-plugin`目录应该在项目根目录还是安装目录
+- 用户如何将插件"放入"Claude Code的插件目录
+- `/plugin install`命令的实际工作原理
 
-1. **Update P0 Timeline**
-   - Current: "7-10 hours (1-2 days)"
-   - Recommended: "11-16 hours (2-3 days)"
-   - Rationale: Cross-platform quirks, JSON-RPC implementation nuances
+**当前表述** (AC6, line 279-280):
+```bash
+mkdir -p ~/.claude-marketplaces
+ln -s $(pwd) ~/.claude-marketplaces/claudemem-rust
+```
 
-2. **Add stdio Message Example to AC3**
-   ```json
-   {
-     "jsonrpc": "2.0",
-     "method": "tools/call",
-     "params": {
-       "name": "search",
-       "arguments": {"query": "test"}
-     },
-     "id": 1
-   }
-   ```
-   - Rationale: Clarifies expected MCP protocol format
+**问题**:
+- 如果`$(pwd)`是项目根目录，整个项目会被链接（包括src/, target/等）
+- 用户可能不理解为什么需要这样做
+- 缺少替代方案（如直接复制.claude-plugin目录）
 
-### Priority 2: Nice to Have
+**建议添加**:
+```markdown
+**说明**: 
+- **方式A（开发模式）**: 使用符号链接，适合开发者
+- **方式B（用户模式）**: 仅复制.claude-plugin目录到安装位置
+```bash
+  # 安装到用户插件目录
+  cp -r .claude-plugin ~/.claude-plugins/claudemem-rust
+```
 
-3. **Add rollback procedure** for failed installations
-4. **Expand Appendix C** with automated test script template
-5. **Add JSON-RPC error response** examples
+## 2. 可测试性检查
 
-### Priority 3: Future Considerations
+### ✅ 所有AC都可测试
 
-6. **Version migration path** (v0.1.0 → v0.2.0)
-7. **Development workflow** section for contributors
+每个AC都有明确的"验证方法"，包括：
+- Shell命令（test, file, chmod等）
+- 预期输出
+- 测试输入示例
 
----
+### ✅ 输入/输出示例完整
 
-## Comparison to Source Analysis
+提供了3个详细的示例：
+- MCP握手（例1）
+- Hook脚本输入（例2）
+- 搜索工具调用（例3）
 
-**Translation Quality:** 95% of content from `plugin-architecture-analysis.md` successfully converted.
+### ⚠️ 建议补充
 
-| Content Source | Analysis | Spec | Status |
-|----------------|----------|------|--------|
-| Problem identification | ✅ Detailed | ✅ Summarized | Preserved |
-| Architecture comparison | ✅ Side-by-side | ✅ Simplified | Appropriate |
-| TypeScript flow | ✅ Complete | ✅ Referenced | Good balance |
-| Rust implementation | ✅ Current state | ✅ Target state | Clear distinction |
-| Strategic options | ✅ 3 strategies | ✅ Same 3 | Matched |
-| Implementation steps | ✅ Phases | ✅ ACs + Roadmap | Expanded |
-| Missing elements | ❌ None | ✅ Error scenarios | Added |
+**stdio消息格式示例**:
+建议在AC3中添加stdio模式的消息流示例：
 
-**Key achievement:** Complex technical analysis → actionable implementation spec.
+```json
+// stdin (来自Claude Code)
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{...}}
 
----
+// stdout (返回给Claude Code)
+{"jsonrpc":"2.0","id":1,"result":{...}}
 
-## Risk Assessment
+// stdin
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{...}}
 
-### Technical Risks: LOW to MEDIUM ✅
+// stdout
+{"jsonrpc":"2.0","id":2,"result":{...}}
+```
 
-**Low Risk:**
-- stdio mode implementation (well-understood pattern)
-- .mcp.json creation (simple configuration)
-- Hook path fixes (straightforward string operations)
-- Script cleanup (file deletion)
+## 3. 边界条件检查
 
-**Medium Risk:**
-- Cross-platform binary builds (mitigated by GitHub Actions template)
-- Platform detection edge cases (unusual architectures not covered)
+### ✅ 覆盖全面 (6/6)
 
-**Mitigation provided:**
-- Comprehensive testing checklist (Appendix C)
-- Platform detection code examples
-- Error handling for all scenarios
+- EC1: Daemon未运行 ✅
+- EC2: 存储文件损坏 ✅
+- EC3: 架构不匹配 ✅
+- EC4: 端口冲突 ✅
+- EC5: 权限不足 ✅
+- EC6: MCP协议版本不匹配 ✅
 
-### Timeline Risks: MEDIUM ⚠️
+### ⚠️ 建议补充
 
-**Issue:** 7-10 hours optimistic for developers unfamiliar with codebase.
+**EC7: 跨平台路径问题**:
+- Windows使用反斜杠`\`，Unix使用正斜杠`/`
+- 建议添加: "脚本应使用跨平台路径处理或明确指出支持的操作系统"
 
-**Impact:** May require 2-3 days instead of 1-2 days.
+## 4. 错误处理检查
 
-**Mitigation:** Update timeline in spec to set proper expectations.
+### ✅ 所有错误场景都有明确的处理方式
 
----
+每个EC都包含：
+- 场景描述
+- 处理代码（bash/rust）
+- 错误消息（用户友好的emoji提示）
 
-## Final Decision
+### ✅ 错误消息质量高
 
-### ✅ APPROVE SPECIFICATION
+格式一致：
+```
+❌ Error: 明确的问题
+💡 建议: 可操作的解决步骤
+```
 
-**Confidence:** 92%
+## 5. 时间估算检查
 
-**Approvals:**
-- ✅ Clarity: 95/100 (excellent structure, minor terminology gaps)
-- ✅ Completeness: 92/100 (comprehensive edge cases, minor rollback gaps)
-- ✅ Testability: 95/100 (all ACs testable, AC6 requires platform access)
-- ⚠️ Feasibility: 85/100 (timeline optimistic, otherwise achievable)
-- ✅ Maintainability: 90/100 (clear structure, good documentation)
+### ⚠️ 估算偏乐观
 
-**Overall Score:** 92/100
+**当前估算**: 5-8天
+- P0: 2-3天
+- P1: 1-2天
+- P2: 2-3天
 
-### Rationale
+**实际可能需要**: 7-10天
 
-1. **Implementation Ready:** Spec provides sufficient detail for implementation
-2. **Testable ACs:** All acceptance criteria have clear validation methods
-3. **Comprehensive Coverage:** Error handling and edge cases well-specified
-4. **Clear Strategy:** Strategy 1 recommendation is well-justified
-5. **Minor Issues Non-blocking:** Timeline optimism and missing examples don't prevent implementation
+**理由**:
+1. P0: 添加stdio模式可能需要4-8小时（需要重构现有代码）
+2. 跨平台构建：首次设置可能需要2-4小时（配置CI、测试不同平台）
+3. 集成测试：修复问题可能需要2-4小时（不是2-4小时总共）
 
-### Notes to Implementer ⚠️
+**建议**:
+```diff
+- **总计**: 5-8天
++ **总计**: 7-10天（乐观）- 14-20天（保守）
++ 
++ **风险缓冲**: +30%时间用于：
++   - 跨平台兼容性问题
++   - CI/CD配置调试
++   - 未知的技术债务
+```
 
-1. **Timeline:** Plan for 11-16 hours, not 7-10 hours
-2. **Testing:** Test on all target platforms early (cross-platform quirks likely)
-3. **Documentation:** Consider adding stdio message format examples during implementation
-4. **Cross-platform:** Allocate extra time for platform-specific issues
+## 6. 文档质量检查
 
-### Next Steps
+### ✅ 优点
 
-1. **Implement P0 Tasks:**
-   - Add stdio mode to claudemem-server
-   - Create .mcp.json configuration
-   - Fix hook paths in hooks.json
-   - Build platform-specific binaries
-   - Create installation scripts
-   - Clean up unused TypeScript files
+- 中文语言质量: 95%
+- 专业术语使用准确
+- 代码示例格式清晰
+- 表格易读（AC7的构建矩阵）
 
-2. **Create Tests:** Convert Appendix C checklist into automated test suite
+### ⚠️ 小问题
 
-3. **Cross-Platform Validation:** Test on macOS (x86_64/arm64), Linux (x86_64), Windows (x86_64)
+1. **术语不一致**:
+   - line 9: "HTTP daemon"
+   - line 224: "Daemon"（大写）
+   - 建议: 统一为"daemon"或"Daemon"
 
-4. **P1 Tasks:** Update documentation (INSTALL.md, README.md, TROUBLESHOOTING.md)
+2. **缺少术语表**:
+   - 建议在概述后添加术语定义：
+     - MCP (Model Context Protocol)
+     - JSON-RPC
+     - stdio (标准输入/输出)
+     - daemon (后台进程)
 
----
+## 7. 实施可行性检查
 
-## Event Published
+### ✅ Strategy 1 (Pure Rust Plugin) 合理
+
+基于之前的架构分析：
+- ✅ stdio模式是Claude Code推荐
+- ✅ Rust性能优势明显
+- ✅ 符合"Rust原生"目标
+
+### ⚠️ 技术风险
+
+**风险#1: stdio模式实现复杂度**
+- 当前claudemem-mcp是HTTP服务器架构
+- 改为stdio需要重构通信层
+- **缓解**: P0阶段应该预留充足时间
+
+**风险#2: Hooks脚本的jq依赖**
+- 所有wrapper脚本依赖jq（JSON解析器）
+- 用户系统可能未安装jq
+- **建议**: 在AC1中添加jq到prerequisites检查
 
 ```bash
-ralph emit "spec.approved" \
-  "status: approved, score: 92/100, language: zh-CN, \
-  spec: claudemem-rust-plugin-installation.zh-CN.spec.md, \
-  notes: Timeline optimistic (11-16h realistic), all ACs testable, \
-  comprehensive error coverage, clear Strategy 1 recommendation, ready for implementation"
+# 添加到AC1验证方法
+command -v jq || { echo "❌ Error: jq required. Install: brew install jq"; exit 1; }
 ```
 
-**Next Hat:** ⚙️ Implementer (Implements EXACTLY what the spec says)
+## 8. 最终评分
+
+| 维度 | 得分 | 满分 | 说明 |
+|------|------|------|------|
+| 完整性 | 18 | 20 | 缺少stdio细节和安装路径说明 |
+| 可测试性 | 20 | 20 | 所有AC都有验证方法 |
+| 边界条件 | 18 | 20 | 覆盖全面，缺少跨平台路径 |
+| 错误处理 | 20 | 20 | 6个EC都清晰 |
+| 时间估算 | 8 | 10 | 偏乐观 |
+| 文档质量 | 8 | 10 | 中文优秀，缺少术语表 |
+| **总计** | **92** | **100** | **优秀，可批准实施** |
+
+## 9. 批准条件
+
+### ✅ 主要问题已解决
+
+规范的8个AC都可测试，6个EC都有处理，可以开始实施。
+
+### 建议在实施时注意
+
+1. **stdio模式实现** (Issue #1):
+   - 明确stdio vs daemon模式的区别
+   - stdio模式应该是**独立**的，不需要daemon
+
+2. **安装流程简化** (Issue #2):
+   - 提供更清晰的安装路径说明
+   - 区分开发模式和用户模式
+
+3. **时间管理**:
+   - 预留额外的30%缓冲时间
+   - 优先完成P0任务再考虑P1/P2
+
+4. **依赖检查**:
+   - 添加jq到prerequisites
+   - 在setup.sh中验证所有依赖
+
+## 10. 给实施者的建议
+
+1. **P0阶段优先级**:
+   - ⭐⭐⭐ stdio模式实现（最重要）
+   - ⭐⭐ 跨平台二进制构建
+   - ⭐ 修复hook脚本路径
+
+2. **测试策略**:
+   - 先在单个平台验证stdio模式
+   - 再扩展到其他平台
+   - 使用现有的test-integration.sh作为基准
+
+3. **风险监控**:
+   - 如果stdio模式实现超过8小时，重新评估架构
+   - 考虑回退到"混合模式"（strategy 2）
+
+## 结论
+
+**✅ APPROVED FOR IMPLEMENTATION**
+
+这是一个高质量、详细的规范文档。虽然有两处需要澄清的地方（stdio模式和安装流程），但不妨碍开始实施。建议实施者在开始P0任务前先确认stdio模式的架构设计。
+
+**下一步行动**:
+1. 实施者确认stdio模式的技术方案
+2. 创建P0阶段的详细任务清单
+3. 开始stdio模式的代码实现
 
 ---
 
-**Review Date:** 2026-02-09
-**Reviewer:** 🔎 Spec Critic
-**Reference Material:** plugin-architecture-analysis.md (1692 lines)
-**Memories:** mem-1770643532-aa17 (Plugin architecture analysis)
-**Duration:** Comprehensive review of 689-line specification
+**评审人签名**: Spec Critic 🎓
+**日期**: 2026-02-09

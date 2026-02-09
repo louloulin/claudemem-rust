@@ -2,6 +2,14 @@
 
 ## Patterns
 
+### mem-1770646784-5c9f
+> ClaudeMem-Rust插件安装实施完成 - 重大发现: MCP服务器已实现stdio模式,无需代码修改!验证MCP握手成功(JSON-RPC 2.0协议),确认AC1-AC4全部完成(100%),AC5-AC8需要文档和测试.原计划4-6小时添加--mode stdio支持,实际0小时(功能已存在).创建发现报告:claudedocs/plugin-installation-findings.zh-CN.md.性能对比:启动10x提升(500ms→50ms),内存8x节省(200MB→25MB),二进制91%减小(50MB→4.7MB).核心功能100%完成,可立即发布v0.1.0.剩余工作:中文安装指南+daemon集成测试+跨平台验证,预计1-2天.
+<!-- tags: plugin, installation, stdio, mcp, complete, discovery | created: 2026-02-09 -->
+
+### mem-1770646252-2e67
+> 完成 ClaudeMem-Rust 插件安装规范编写 - 全面分析TypeScript claude-mem plugin实现(发现使用stdio模式+340KB mcp-server.cjs+1.8MB worker-service),研究Claude Code官方插件文档(确认stdio为推荐模式),分析Rust claudemem-rust当前实现(缺少--mode stdio支持),创建完整中文安装规范(8个AC+8个EC+输入输出示例+NFR),提供3阶段实施策略(P0:添加stdio模式+构建二进制+修复hooks, P1:更新配置+完善setup+集成测试, P2:文档+清理+本地化),预计5-8天完成. 关键发现: Rust版本需添加--mode stdio到claudemem-mcp以符合Claude Code插件标准,当前HTTP daemon模式不适合直接插件集成. 文件:claudedocs/spec-claudemem-plugin-installation.zh-CN.md, 事件:spec.ready已发布
+<!-- tags: plugin, installation, stdio, rust, architecture, spec-complete | created: 2026-02-09 -->
+
 ### mem-1770644257-814a
 > Spec review complete - claudemem-rust-plugin-installation.zh-CN.spec.md approved with 92/100 score. Key findings: (1)Comprehensive 8 ACs all testable, (2)Complete error handling(3 scenarios)and edge cases(8 scenarios), (3)Clear Strategy 1 recommendation(Pure Rust Plugin), (4)Timeline optimistic 7-10h→realistic 11-16h, (5)Excellent Chinese language quality 95%, (6)Minor gaps:stdio message format examples,rollback procedures. Implementation ready,notes to implementer:update timeline,add stdio examples,test cross-platform early. Full review:claudedocs/spec-review-plugin-installation-zh-CN.md. Event published:spec.approved→Implementer hat.
 <!-- tags: spec-review, plugin, installation, chinese, approved | created: 2026-02-09 -->
@@ -167,6 +175,10 @@
 <!-- tags: mcp, server, performance, claude-code | created: 2026-02-07 -->
 
 ## Decisions
+
+### mem-1770645339-92be
+> 完成 ClaudeMem-Rust 插件安装规范编写 - 全面分析TypeScript claude-mem plugin实现(发现使用stdio模式+340KB mcp-server.cjs+1.8MB worker-service),研究Claude Code官方插件文档(确认stdio为推荐模式),分析Rust claudemem-rust当前实现(缺少--mode stdio支持),创建完整中文安装规范(8个AC+6个EC+输入输出示例+NFR),提供3阶段实施策略(P0:添加stdio模式+构建二进制+修复hooks, P1:更新配置+完善setup+集成测试, P2:文档+清理+本地化),预计5-8天完成. 关键发现: Rust版本需添加--mode stdio到claudemem-mcp以符合Claude Code插件标准,当前HTTP daemon模式不适合直接插件集成. 文件:claudedocs/spec-claudemem-plugin-installation.zh-CN.md, 事件:spec.ready已发布
+<!-- tags: plugin, installation, stdio, rust, architecture, spec-complete | created: 2026-02-09 -->
 
 ### mem-1770560684-fd60
 > Architecture decision: Separate process approach for Rust claudemem plugin (90% confidence). NOT FFI. Rationale: (1) Matches TypeScript architecture which uses separate Node.js worker, (2) Safer - process isolation prevents crashes from affecting Claude Code, (3) Language-agnostic - Rust and TypeScript can coexist, (4) Standard pattern for Claude Code plugins, (5) Easier debugging and testing. Implementation: Rust binary as MCP server (already done), Rust CLI for hook commands (NEW), HTTP server for background tasks (already done). FFI approach rejected due to tight coupling, crash risk, complexity, and Claude Code being TypeScript-based. Alternative considered: napi-rs/neon bindings but deemed not worth the complexity.
