@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "claudemem-rust": {
+      "type": "stdio",
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/claudemem-mcp",
+      "args": ["--daemon-url", "http://localhost:37778"]
+    }
+  }
+}

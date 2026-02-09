@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# claude-mem Setup Hook
-# Ensures dependencies are installed before plugin runs
+# ClaudeMem Rust Plugin Setup Hook
+# Initializes storage and daemon for Rust claudemem plugin
 #
 
 set -euo pipefail
@@ -14,8 +14,11 @@ else
   ROOT="$CLAUDE_PLUGIN_ROOT"
 fi
 
-MARKER="$ROOT/.install-version"
-PKG_JSON="$ROOT/package.json"
+# Configuration
+CONFIG_DIR="$HOME/.claude-mem"
+STORE_FILE="$CONFIG_DIR/store.cmem"
+LOG_FILE="$CONFIG_DIR/error.log"
+DAEMON_PORT=37778
 
 # Colors (when terminal supports it)
 if [[ -t 2 ]]; then
@@ -34,195 +37,138 @@ log_warn()  { echo -e "${YELLOW}⚠${NC} $*" >&2; }
 log_error() { echo -e "${RED}✗${NC} $*" >&2; }
 
 #
-# Detect Bun - check PATH and common locations
+# Detect claudemem-plugin binary location
 #
-find_bun() {
-  # Try PATH first
-  if command -v bun &>/dev/null; then
-    echo "bun"
+find_claudemem_plugin() {
+  # Check plugin bin/ directory first (prebuilt installation)
+  if [[ -x "$ROOT/bin/claudemem-plugin" ]]; then
+    echo "$ROOT/bin/claudemem-plugin"
     return 0
   fi
-  
-  # Check common install locations
-  local paths=(
-    "$HOME/.bun/bin/bun"
-    "/usr/local/bin/bun"
-    "/opt/homebrew/bin/bun"
-  )
-  
-  for p in "${paths[@]}"; do
-    if [[ -x "$p" ]]; then
-      echo "$p"
-      return 0
-    fi
-  done
-  
+
+  # Check PATH (source installation)
+  if command -v claudemem-plugin &>/dev/null; then
+    echo "claudemem-plugin"
+    return 0
+  fi
+
   return 1
 }
 
 #
-# Detect uv - check PATH and common locations
+# Platform detection
 #
-find_uv() {
-  # Try PATH first
-  if command -v uv &>/dev/null; then
-    echo "uv"
-    return 0
-  fi
-  
-  # Check common install locations
-  local paths=(
-    "$HOME/.local/bin/uv"
-    "$HOME/.cargo/bin/uv"
-    "/usr/local/bin/uv"
-    "/opt/homebrew/bin/uv"
-  )
-  
-  for p in "${paths[@]}"; do
-    if [[ -x "$p" ]]; then
-      echo "$p"
-      return 0
-    fi
-  done
-  
-  return 1
+detect_platform() {
+  local os=$(uname -s)
+  local arch=$(uname -m)
+
+  case "$os-$arch" in
+    Darwin-arm64) echo "darwin-aarch64" ;;
+    Darwin-x86_64) echo "darwin-x86_64" ;;
+    Linux-x86_64) echo "linux-x86_64" ;;
+    Linux-aarch64) echo "linux-aarch64" ;;
+    Linux-armv7l) echo "linux-armv7" ;;
+    *)
+      echo "unknown"
+      return 1
+      ;;
+  esac
 }
 
 #
-# Get package.json version
-#
-get_pkg_version() {
-  if [[ -f "$PKG_JSON" ]]; then
-    # Simple grep-based extraction (no jq dependency)
-    grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' "$PKG_JSON" | head -1 | sed 's/.*"\([^"]*\)"$/\1/'
-  fi
-}
-
-#
-# Get marker version (if exists)
-#
-get_marker_version() {
-  if [[ -f "$MARKER" ]]; then
-    grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' "$MARKER" | head -1 | sed 's/.*"\([^"]*\)"$/\1/'
-  fi
-}
-
-#
-# Get marker's recorded bun version
-#
-get_marker_bun() {
-  if [[ -f "$MARKER" ]]; then
-    grep -o '"bun"[[:space:]]*:[[:space:]]*"[^"]*"' "$MARKER" | head -1 | sed 's/.*"\([^"]*\)"$/\1/'
-  fi
-}
-
-#
-# Check if install is needed
-#
-needs_install() {
-  # No node_modules? Definitely need install
-  if [[ ! -d "$ROOT/node_modules" ]]; then
-    return 0
-  fi
-  
-  # No marker? Need install
-  if [[ ! -f "$MARKER" ]]; then
-    return 0
-  fi
-  
-  local pkg_ver marker_ver bun_ver marker_bun
-  pkg_ver=$(get_pkg_version)
-  marker_ver=$(get_marker_version)
-  
-  # Version mismatch? Need install
-  if [[ "$pkg_ver" != "$marker_ver" ]]; then
-    return 0
-  fi
-  
-  # Bun version changed? Need install
-  if BUN_PATH=$(find_bun); then
-    bun_ver=$("$BUN_PATH" --version 2>/dev/null || echo "")
-    marker_bun=$(get_marker_bun)
-    if [[ -n "$bun_ver" && "$bun_ver" != "$marker_bun" ]]; then
-      return 0
-    fi
-  fi
-  
-  # All good, no install needed
-  return 1
-}
-
-#
-# Write version marker after successful install
-#
-write_marker() {
-  local bun_ver uv_ver pkg_ver
-  pkg_ver=$(get_pkg_version)
-  bun_ver=$("$BUN_PATH" --version 2>/dev/null || echo "unknown")
-  
-  if UV_PATH=$(find_uv); then
-    uv_ver=$("$UV_PATH" --version 2>/dev/null | head -1 || echo "unknown")
-  else
-    uv_ver="not-installed"
-  fi
-  
-  cat > "$MARKER" <<EOF
-{
-  "version": "$pkg_ver",
-  "bun": "$bun_ver",
-  "uv": "$uv_ver",
-  "installedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-}
-EOF
-}
-
-#
-# Main
+# Main setup
 #
 
-# 1. Check for Bun
-BUN_PATH=$(find_bun) || true
-if [[ -z "$BUN_PATH" ]]; then
-  log_error "Bun runtime not found!"
+log_info "ClaudeMem Rust Plugin Setup"
+log_info "============================"
+
+# 1. Detect platform
+PLATFORM=$(detect_platform)
+log_ok "Platform: $PLATFORM"
+
+# 2. Find claudemem-plugin binary
+CLAUDEMEM_PLUGIN=$(find_claudemem_plugin)
+if [[ -z "$CLAUDEMEM_PLUGIN" ]]; then
+  log_error "ClaudeMem plugin binary not found!"
   echo "" >&2
-  echo "claude-mem requires Bun to run. Please install it:" >&2
+  echo "❌ ClaudeMem插件未正确安装" >&2
   echo "" >&2
-  echo "  curl -fsSL https://bun.sh/install | bash" >&2
+  echo "缺少二进制文件。请选择以下安装方式之一：" >&2
   echo "" >&2
-  echo "Or on macOS with Homebrew:" >&2
+  echo "📦 预编译安装（推荐）:" >&2
+  echo "  1. 下载对应平台的预编译包" >&2
+  echo "  2. 解压到 ~/.claude/plugins/claudemem-rust/" >&2
   echo "" >&2
-  echo "  brew install oven-sh/bun/bun" >&2
+  echo "🔨 源码安装:" >&2
+  echo "  1. git clone https://github.com/xxx/claudemem-rust.git" >&2
+  echo "  2. cd claudemem-rust" >&2
+  echo "  3. cargo build --release" >&2
+  echo "  4. export PATH=\"\$PATH:\$PWD/target/release\"" >&2
   echo "" >&2
-  echo "Then restart your terminal and try again." >&2
+  echo "详细信息: https://github.com/xxx/claudemem-rust#installation" >&2
   exit 1
 fi
 
-BUN_VERSION=$("$BUN_PATH" --version 2>/dev/null || echo "unknown")
-log_ok "Bun $BUN_VERSION found at $BUN_PATH"
+log_ok "Binary found: $CLAUDEMEM_PLUGIN"
 
-# 2. Check for uv (optional - for Python/Chroma support)
-UV_PATH=$(find_uv) || true
-if [[ -z "$UV_PATH" ]]; then
-  log_warn "uv not found (optional - needed for Python/Chroma vector search)"
-  echo "  To install: curl -LsSf https://astral.sh/uv/install.sh | sh" >&2
-else
-  UV_VERSION=$("$UV_PATH" --version 2>/dev/null | head -1 || echo "unknown")
-  log_ok "uv $UV_VERSION found"
-fi
-
-# 3. Install dependencies if needed
-if needs_install; then
-  log_info "Installing dependencies with Bun..."
-  
-  if ! "$BUN_PATH" install --cwd "$ROOT"; then
-    log_error "Failed to install dependencies"
+# 3. Create config directory
+if [[ ! -d "$CONFIG_DIR" ]]; then
+  log_info "Creating config directory: $CONFIG_DIR"
+  if ! mkdir -p "$CONFIG_DIR" 2>/dev/null; then
+    log_error "Permission denied"
+    echo "" >&2
+    echo "❌ 权限不足" >&2
+    echo "" >&2
+    echo "无法创建配置目录: $CONFIG_DIR" >&2
+    echo "" >&2
+    echo "修复方法:" >&2
+    echo "  mkdir -p $CONFIG_DIR" >&2
+    echo "  chmod 755 $CONFIG_DIR" >&2
+    echo "" >&2
+    echo "然后重新启动Claude Code。" >&2
     exit 1
   fi
-  
-  write_marker
-  log_ok "Dependencies installed ($(get_pkg_version))"
+  log_ok "Config directory created"
 else
-  log_ok "Dependencies up to date ($(get_marker_version))"
+  log_ok "Config directory exists"
 fi
+
+# 4. Initialize storage (if needed)
+if [[ ! -f "$STORE_FILE" ]]; then
+  log_info "Initializing storage: $STORE_FILE"
+  if ! "$CLAUDEMEM_PLUGIN" setup 2>>"$LOG_FILE"; then
+    log_error "Failed to initialize storage"
+    echo "Check log: $LOG_FILE" >&2
+    exit 1
+  fi
+  log_ok "Storage initialized"
+else
+  log_ok "Storage exists"
+fi
+
+# 5. Check daemon status
+DAEMON_PID=""
+if command -v lsof &>/dev/null; then
+  DAEMON_PID=$(lsof -ti:$DAEMON_PORT 2>/dev/null || true)
+elif command -v netstat &>/dev/null; then
+  DAEMON_PID=$(netstat -an 2>/dev/null | grep ":$DAEMON_PORT " | grep LISTEN | awk '{print $4}' || true)
+fi
+
+if [[ -n "$DAEMON_PID" ]]; then
+  log_ok "Daemon running (PID: $DAEMON_PID)"
+else
+  log_warn "Daemon not running on port $DAEMON_PORT"
+  log_info "Start daemon with: claudemem-daemon start"
+fi
+
+# 6. Version marker
+echo "{\"version\":\"0.1.0\",\"platform\":\"$PLATFORM\",\"installedAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > "$ROOT/.install-version"
+
+log_ok ""
+log_ok "✅ ClaudeMem Rust插件已就绪 (v0.1.0)"
+log_ok ""
+log_ok "配置目录: $CONFIG_DIR"
+log_ok "存储文件: $STORE_FILE"
+log_ok "日志文件: $LOG_FILE"
 
 exit 0
