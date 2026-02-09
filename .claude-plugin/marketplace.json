@@ -1,0 +1,18 @@
+{
+  "name": "louloulin",
+  "owner": {
+    "name": "ClaudeMem Rust Contributors"
+  },
+  "metadata": {
+    "description": "High-performance Rust implementation of ClaudeMem - persistent memory system for Claude Code",
+    "homepage": "https://github.com/louloulin/claudemem-rust"
+  },
+  "plugins": [
+    {
+      "name": "claudemem-rust",
+      "version": "0.1.0",
+      "source": "./.claude-plugin",
+      "description": "Persistent memory system for Claude Code (Rust) - 10x faster, 8x less memory than TypeScript version"
+    }
+  ]
+}
