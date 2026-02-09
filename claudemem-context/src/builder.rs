@@ -10,6 +10,9 @@ use crate::token::TokenCalculator;
 pub struct ContextBuilder {
     sections: Vec<Box<dyn ContextSection>>,
     config: ContextConfig,
+    /// Token calculator for context size management
+    /// Reserved for future token limit enforcement
+    #[expect(dead_code, reason = "Reserved for v0.2.0 token limits")]
     calculator: TokenCalculator,
 }
 

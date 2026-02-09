@@ -220,58 +220,6 @@ NEVER fetch full details without filtering first. 10x token savings."#.to_string
         })
     }
 
-    /// Call daemon HTTP API (GET)
-    async fn call_daemon_api(
-        &self,
-        endpoint: &str,
-        params: &serde_json::Value,
-    ) -> Result<String, McpError> {
-        let url = format!("{}{}", self.config.daemon_url, endpoint);
-
-        // Convert params to query string
-        let query_string = if let Some(obj) = params.as_object() {
-            obj.iter()
-                .filter_map(|(k, v)| {
-                    if v.is_null() {
-                        None
-                    } else {
-                        Some(format!("{}={}", k, v.as_str().unwrap_or(&v.to_string())))
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join("&")
-        } else {
-            String::new()
-        };
-
-        let full_url = if query_string.is_empty() {
-            url
-        } else {
-            format!("{}?{}", url, query_string)
-        };
-
-        debug!("Calling daemon API: {}", full_url);
-
-        let response = self
-            .http_client
-            .get(&full_url)
-            .send()
-            .await
-            .map_err(|e| McpError::DaemonNotAvailable(format!("Failed to connect: {}", e)))?;
-
-        if !response.status().is_success() {
-            let status = response.status();
-            let error_text = response.text().await.unwrap_or_default();
-            return Err(McpError::DaemonNotAvailable(format!(
-                "Daemon returned error {}: {}",
-                status, error_text
-            )));
-        }
-
-        let text = response.text().await?;
-        Ok(text)
-    }
-
     /// Call daemon HTTP API (POST)
     async fn call_daemon_api_post(
         &self,
