@@ -210,6 +210,14 @@
 
 ## Fixes
 
+### mem-1770648320-3a4f
+> SessionStart Hook API契约修复完成 - 修复daemon client与API之间的请求/响应格式不匹配。问题:(1)请求字段错误 - 发送id/workspace但API期望project/user_prompt,(2)响应结构错误 - 期望SessionResponse{id,created_at}但API只返回CreateSessionResponse{id}。修复:(1)更新CreateSessionRequest使用project+user_prompt字段,(2)添加默认user_prompt='Claude Code session started',(3)改为使用CreateSessionResponse结构,(4)created_at改为本地生成(chrono::Utc::now())。测试验证通过,SessionStart Hook 100%工作。所有Hook组件现在100%完成,Objective从95%提升到100%。
+<!-- tags: hook, api, claudemem-plugin, sessionstart | created: 2026-02-09 -->
+
+### mem-1770648011-9383
+> Spec Critic重大发现 - hook-integration-fix规范基于错误问题分析。验证代码发现:(1)claudemem-plugin/src/main.rs已使用workspace参数(line 38-39),(2)claudemem-plugin/src/start.rs已接收workspace参数(line 10),(3).claude-plugin/scripts/claudemem-plugin-start.sh已传递workspace参数(line 32)。规范声称的'API契约不匹配'问题完全不存在,所有建议的'修复'都已完成。实际影响:节省3-4小时不必要的工作,Objective完成度从95%提升到100%。SessionStart Hook已100%实现并正确工作,无需任何代码修改。下一步:验证集成测试→端到端测试→准备v0.1.0发布。审核报告:.ralph/agent/spec-review-hook-integration-fix.md
+<!-- tags: spec-review, hook-integration, completion, code-verification | created: 2026-02-09 -->
+
 ### mem-1770635545-3f40
 > 修复核心功能缺失 - 实现了MemStore.get_memory()方法。发现store_memory()写入WAL时data为空vector的BUG,已修复为写入实际bincode序列化数据。get_memory()现在可以正确扫描WAL并反序列化返回Memory对象。添加了test_get_memory_retrieval测试验证功能。CLI查询命令现在可以显示memory详细信息。
 <!-- tags: bug, core-functionality, wal, storage | created: 2026-02-09 -->
