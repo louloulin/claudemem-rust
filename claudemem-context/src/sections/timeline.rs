@@ -206,7 +206,7 @@ impl ContextSection for TimelineSection {
         // Sort observations
         let mut sorted_obs = observations;
         if self.reverse_order {
-            sorted_obs.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+            sorted_obs.sort_by_key(|a| std::cmp::Reverse(a.timestamp));
         } else {
             sorted_obs.sort_by_key(|a| a.timestamp);
         }

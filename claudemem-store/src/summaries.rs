@@ -166,7 +166,7 @@ impl SummariesStore {
 
         // Sort by creation time
         if options.order_desc {
-            results.sort_by(|a, b| b.created_at_epoch.cmp(&a.created_at_epoch));
+            results.sort_by_key(|a| std::cmp::Reverse(a.created_at_epoch));
         } else {
             results.sort_by_key(|a| a.created_at_epoch);
         }

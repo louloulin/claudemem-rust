@@ -518,7 +518,7 @@ NEVER fetch full details without filtering first. 10x token savings."#.to_string
         }
 
         for line in reader.lines() {
-            let line = line.map_err(|e| McpError::Io(e))?;
+            let line = line.map_err(McpError::Io)?;
 
             // Skip empty lines
             if line.trim().is_empty() {
