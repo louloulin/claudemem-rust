@@ -124,7 +124,6 @@ impl Default for SignalHandler {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tokio::time::{sleep, Duration};
 
     #[tokio::test]
     async fn test_signal_broadcast() {

@@ -10,19 +10,18 @@ use axum::{
 use claudemem_core::{Observation, ObservationType, Session};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use utoipa::ToSchema;
 use uuid::Uuid;
 use validator::Validate;
 
 /// Health check response
-#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct HealthResponse {
     pub status: String,
     pub version: String,
 }
 
 /// Metrics response
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct MetricsResponse {
     pub uptime_seconds: u64,
     pub total_memories: u64,
@@ -31,7 +30,7 @@ pub struct MetricsResponse {
 }
 
 /// Pagination query params
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize)]
 pub struct PaginationQuery {
     pub offset: Option<usize>,
     pub limit: Option<usize>,
@@ -57,13 +56,13 @@ pub struct ObservationData {
 }
 
 /// Create observation response
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct CreateObservationResponse {
     pub id: String,
 }
 
 /// Observation response (API output format)
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct ObservationResponse {
     pub id: String,
     pub session_id: String,
@@ -74,7 +73,7 @@ pub struct ObservationResponse {
 }
 
 /// Observations list response
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct ObservationsListResponse {
     pub observations: Vec<ObservationResponse>,
     pub offset: usize,
@@ -83,7 +82,7 @@ pub struct ObservationsListResponse {
 }
 
 /// Timeline entry
-#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct TimelineEntry {
     pub id: String,
     pub timestamp: String,
@@ -92,7 +91,7 @@ pub struct TimelineEntry {
 }
 
 /// Search request
-#[derive(Debug, Serialize, Deserialize, Validate, ToSchema)]
+#[derive(Debug, Serialize, Deserialize, Validate)]
 pub struct SearchRequest {
     #[validate(length(min = 1, max = 1000))]
     pub query: Option<String>,
@@ -105,7 +104,7 @@ pub struct SearchRequest {
 }
 
 /// Search result
-#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct SearchResultItem {
     pub id: String,
     pub score: f64,
@@ -113,14 +112,14 @@ pub struct SearchResultItem {
 }
 
 /// Search response
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct SearchResponse {
     pub results: Vec<SearchResultItem>,
     pub query: Option<String>,
 }
 
 /// Create session request
-#[derive(Debug, Serialize, Deserialize, Validate, ToSchema)]
+#[derive(Debug, Serialize, Deserialize, Validate)]
 pub struct CreateSessionRequest {
     #[validate(length(min = 1, max = 100))]
     pub project: String,
@@ -130,13 +129,13 @@ pub struct CreateSessionRequest {
 }
 
 /// Create session response
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct CreateSessionResponse {
     pub id: String,
 }
 
 /// Session data
-#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct SessionData {
     pub id: String,
     pub project: String,
@@ -147,7 +146,7 @@ pub struct SessionData {
 }
 
 /// Session response
-#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct SessionResponse {
     pub id: String,
     pub project: String,
@@ -158,28 +157,28 @@ pub struct SessionResponse {
 }
 
 /// Sessions list response
-#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct SessionsListResponse {
     pub sessions: Vec<SessionResponse>,
     pub total: usize,
 }
 
 /// End session response
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct EndSessionResponse {
     pub id: String,
     pub ended: bool,
 }
 
 /// Delete observation response
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct DeleteObservationResponse {
     pub id: String,
     pub deleted: bool,
 }
 
 /// Update session request
-#[derive(Debug, Deserialize, Validate, ToSchema)]
+#[derive(Debug, Deserialize, Validate)]
 pub struct UpdateSessionRequest {
     pub project: Option<String>,
     pub user_prompt: Option<String>,
@@ -187,14 +186,14 @@ pub struct UpdateSessionRequest {
 }
 
 /// Update session response
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct UpdateSessionResponse {
     pub id: String,
     pub updated: bool,
 }
 
 /// Create summary request
-#[derive(Debug, Deserialize, Validate, ToSchema)]
+#[derive(Debug, Deserialize, Validate)]
 pub struct CreateSummaryRequest {
     #[validate(length(min = 1, max = 100))]
     pub session_id: String,
@@ -203,7 +202,7 @@ pub struct CreateSummaryRequest {
 }
 
 /// Create summary response
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct CreateSummaryResponse {
     pub id: String,
     pub session_id: String,
@@ -211,7 +210,7 @@ pub struct CreateSummaryResponse {
 }
 
 /// Summary response
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize)]
 pub struct SummaryResponse {
     pub id: String,
     pub session_id: String,
@@ -783,7 +782,6 @@ pub async fn get_summary(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use utoipa::ToSchema;
     use validator::Validate;
 
     #[test]

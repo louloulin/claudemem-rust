@@ -78,7 +78,7 @@ impl Default for ContextBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sections::{FooterSection, HeaderSection};
+    use crate::sections::HeaderSection;
 
     #[test]
     fn test_context_builder_creation() {

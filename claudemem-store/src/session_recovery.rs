@@ -88,7 +88,7 @@ pub struct RecoveryStats {
 /// Session recovery manager
 pub struct SessionRecovery {
     /// Configuration
-    config: SessionRecoveryConfig,
+    _config: SessionRecoveryConfig,
     /// Statistics
     stats: RecoveryStats,
 }
@@ -97,7 +97,7 @@ impl SessionRecovery {
     /// Create a new session recovery manager
     pub fn new(config: SessionRecoveryConfig) -> Self {
         Self {
-            config,
+            _config: config,
             stats: RecoveryStats::default(),
         }
     }

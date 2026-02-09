@@ -149,7 +149,7 @@ mod tests {
             active_sessions: 5,
             total_memories: 100,
         };
-        assert_eq!(status.is_healthy, true);
+        assert!(status.is_healthy);
         assert_eq!(status.uptime, 3600);
     }
 

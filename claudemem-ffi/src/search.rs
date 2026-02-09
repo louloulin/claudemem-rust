@@ -130,7 +130,8 @@ pub async fn get_timeline(session_id: String) -> napi::Result<Vec<TimelineEntry>
         // Clone the observations since we can't return references from the closure
         Ok(obs_store
             .get_timeline_by_session(&session_id)
-            .into_iter().cloned()
+            .into_iter()
+            .cloned()
             .collect::<Vec<_>>())
     })
     .await?;

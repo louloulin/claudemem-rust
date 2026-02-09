@@ -2,7 +2,6 @@
 
 use crate::daemon::DaemonClient;
 use crate::error::PluginResult;
-use chrono::Utc;
 
 /// Start command - create a new Claude Code session
 pub async fn execute_start(

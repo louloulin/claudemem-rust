@@ -6,7 +6,6 @@ use crate::FileHeader;
 use claudemem_core::storage::migration::{
     Migration, MigrationError, MigrationRegistry, SchemaVersion,
 };
-use std::io::Write;
 use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::Mutex;
@@ -16,7 +15,7 @@ use tokio::sync::Mutex;
 /// Handles migration execution, version tracking, and rollback.
 pub struct MigrationEngine {
     registry: MigrationRegistry,
-    file_path: Arc<Mutex<Option<std::path::PathBuf>>>,
+    _file_path: Arc<Mutex<Option<std::path::PathBuf>>>,
 }
 
 impl MigrationEngine {
@@ -24,7 +23,7 @@ impl MigrationEngine {
     pub fn new() -> Self {
         Self {
             registry: MigrationRegistry::new(),
-            file_path: Arc::new(Mutex::new(None)),
+            _file_path: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -131,7 +130,7 @@ impl MigrationEngine {
         let migrations = self.registry.get_path(current, target)?;
 
         // Rollback migrations
-        let mut last_successful = current;
+        let mut _last_successful = current;
         for migration in migrations {
             let version = migration.version();
 
@@ -145,7 +144,7 @@ impl MigrationEngine {
             // can't be mutated directly without cloning
             // TODO: Implement proper migration execution
 
-            last_successful = version;
+            _last_successful = version;
         }
 
         // Update header version
@@ -228,6 +227,7 @@ impl Default for MigrationEngine {
 mod tests {
     use super::*;
     use std::fs;
+    use std::io::Write;
     use tempfile::TempDir;
 
     // Note: Full integration tests with actual migrations are in tests/ directory

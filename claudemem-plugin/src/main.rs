@@ -136,8 +136,6 @@ async fn main() {
 
 /// Handle error and output JSON to stderr
 fn handle_error(error: PluginError) {
-    use error::PluginError::*;
-
     let error_response = serde_json::json!({
         "status": "error",
         "message": error.to_string()

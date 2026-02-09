@@ -253,10 +253,9 @@ mod tests {
         } else {
             // Another test already initialized the global state (OnceLock limitation)
             // This is acceptable - the test passes if we can detect the state
-            assert!(init_result
-                .unwrap_err()
-                .to_string()
-                .contains("already initialized"));
+            if let Err(e) = init_result {
+                assert!(e.to_string().contains("already initialized"));
+            }
         }
     }
 
