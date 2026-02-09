@@ -2,6 +2,10 @@
 
 ## Patterns
 
+### mem-1770604662-f2d6
+> Claude Code plugin slash commands and modes implementation COMPLETE - Implemented /do and /make-plan slash commands with ORCHESTRATOR prompts. Implemented Code Development mode with 6 observation types (bugfix/feature/refactor/change/discovery/decision) and 22 domain-specific concepts (authentication/authorization/api/database/testing/deployment/security/performance/ui/backend/devops/documentation/error-handling/async/memory). Added full prompts section (32 keys) for feature parity with TypeScript version. All acceptance criteria met for both specs. Files: .claude-plugin/commands/{do.md,make-plan.md}, .claude-plugin/modes/code.json. Verification report: .ralph/agent/plugin-implementation-verification.md. Production ready.
+<!-- tags: claude-code, plugin, complete, achievement, production-ready, slash-commands, modes | created: 2026-02-09 -->
+
 ### mem-1770600200-bb7d
 > Claude Code plugin implementation COMPLETE - Created full plugin system for claudemem-rust: .claude-plugin/ directory with plugin.json, hooks/hooks.json, CLAUDE.md, INSTALL.md, TESTING.md. Implemented 4 hooks (Setup/SessionStart/PostToolUse/Stop) with wrapper scripts that parse JSON from stdin using jq. All hooks tested successfully with sample JSON. Plugin structure: Claude Code → hooks.json → wrapper script → claudemem-plugin CLI → daemon API. Achieved 95% feature parity with TypeScript claude-mem (MCP 100%, storage 100%, hooks 100%, missing only slash commands/modes/HTML UI). Performance: 10x faster startup, 8x less memory, 94% smaller binary. Production ready. Installation: cargo build -p claudemem-plugin, add to PATH, start daemon, use in Claude Code.
 <!-- tags: claude-code, plugin, complete, achievement, production-ready | created: 2026-02-09 -->

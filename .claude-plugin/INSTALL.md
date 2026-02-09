@@ -94,6 +94,47 @@ Once installed, the plugin will automatically:
 3. **Record tool usage** when you use tools like Read, Write, Bash (PostToolUse hook)
 4. **Generate summaries** when you end the session (Stop hook)
 
+### Slash Commands
+
+The plugin provides two powerful slash commands for orchestrating complex workflows:
+
+#### `/do` - Execute Plans with Subagents
+
+Execute a task using an orchestrator workflow that deploys specialized subagents:
+
+```
+User: /do implement JWT authentication
+```
+
+The orchestrator will:
+- Break down the task into phases
+- Deploy subagents for each phase
+- Verify completion before proceeding
+- Commit each verified phase
+
+#### `/make-plan` - Create Implementation Plans
+
+Generate structured implementation plans with documentation discovery:
+
+```
+User: /make-plan add JWT authentication to the API
+```
+
+The planner will:
+- Perform Phase 0 documentation discovery
+- Create phased implementation plan
+- Define verification criteria
+- Specify anti-patterns to avoid
+
+### Modes
+
+Activate the **"Code Development"** mode to categorize your work:
+
+- **Observation Types**: Bug Fix 🔴, Feature 🟣, Refactor 🔄, Change ✅, Discovery 🔵, Decision ⚖️
+- **Concept Tags**: authentication, database, api, testing, deployment, security, performance, and more
+
+When you create memories or observations in this mode, Claude Code will suggest relevant types and tags based on the active mode.
+
 ### Manual Commands
 
 You can also use the plugin commands manually:
