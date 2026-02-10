@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/../../target/debug/claudemem-plugin setup",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh",
             "timeout": 120
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/../../target/debug/claudemem-plugin-start.sh",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/claudemem-plugin-start.sh",
             "timeout": 60
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/../../target/debug/claudemem-plugin-observation.sh",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/claudemem-plugin-observation.sh",
             "timeout": 120
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/../../target/debug/claudemem-plugin-summarize.sh",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/claudemem-plugin-summarize.sh",
             "timeout": 120
           }
         ]

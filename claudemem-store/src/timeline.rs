@@ -16,7 +16,7 @@ pub struct Timeline<'a> {
     /// Observations storage backend
     observations: &'a ObservationsStore,
     /// Sessions storage backend
-    sessions: &'a SessionsStore,
+    _sessions: &'a SessionsStore,
 }
 
 impl<'a> Timeline<'a> {
@@ -24,7 +24,7 @@ impl<'a> Timeline<'a> {
     pub fn new(observations: &'a ObservationsStore, sessions: &'a SessionsStore) -> Self {
         Self {
             observations,
-            sessions,
+            _sessions: sessions,
         }
     }
 

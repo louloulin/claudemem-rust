@@ -176,7 +176,7 @@ pub async fn create_memory(
 pub async fn get_memory(id: String) -> napi::Result<Option<MemoryObject>> {
     tracing::info!("FFI: get_memory called with id={}", id);
 
-    // MemStore.get_memory currently returns None (TODO in store.rs)
+    // Note: MemStore.get_memory() is now implemented
     // When MemStore implements retrieval, we can call:
     // with_store_read(|store| {
     //     store.get_memory(&id)

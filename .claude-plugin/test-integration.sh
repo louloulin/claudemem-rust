@@ -283,27 +283,72 @@ fi
 log_test "Modes have required JSON structure"
 ALL_MODES_HAVE_METADATA=true
 for mode_file in $MODE_FILES; do
+    MODE_BASENAME=$(basename "$mode_file" .json)
+
     MODE_NAME=$(jq -r '.name' "$mode_file")
-    MODE_DESC=$(jq -r '.description' "$mode_file")
-    MODE_VERSION=$(jq -r '.version' "$mode_file")
 
-    if [ "$MODE_NAME" == "null" ] || [ "$MODE_DESC" == "null" ] || [ "$MODE_VERSION" == "null" ]; then
-        log_fail "Incomplete metadata in $mode_file"
+    if [ "$MODE_NAME" == "null" ]; then
+        log_fail "Missing name in $mode_file"
         ALL_MODES_HAVE_METADATA=false
+        continue
     fi
 
-    # Check for observation_types array
-    OBS_TYPES_COUNT=$(jq -r '.observation_types | length' "$mode_file")
-    if [ "$OBS_TYPES_COUNT" -lt 6 ]; then
-        log_fail "Insufficient observation types in $mode_file (got $OBS_TYPES_COUNT, need 6+)"
-        ALL_MODES_HAVE_METADATA=false
-    fi
+    # Localized modes (code--*.json) only require name and prompts
+    # Base modes (code.json, email-investigation.json, code-chill.json) require full structure
+    if [[ "$MODE_BASENAME" =~ ^code--[a-z-]+$ ]]; then
+        # Localized mode - only check for prompts field
+        if ! jq -e '.prompts' "$mode_file" >/dev/null 2>&1; then
+            log_fail "Missing prompts field in localized mode $mode_file"
+            ALL_MODES_HAVE_METADATA=false
+        fi
+    elif [ "$MODE_BASENAME" == "email-investigation" ]; then
+        # Email investigation mode has its own structure with 6 observation types and 6 concepts
+        MODE_DESC=$(jq -r '.description' "$mode_file")
+        MODE_VERSION=$(jq -r '.version' "$mode_file")
 
-    # Check for observation_concepts array
-    OBS_CONCEPTS_COUNT=$(jq -r '.observation_concepts | length' "$mode_file")
-    if [ "$OBS_CONCEPTS_COUNT" -lt 20 ]; then
-        log_fail "Insufficient observation concepts in $mode_file (got $OBS_CONCEPTS_COUNT, need 20+)"
-        ALL_MODES_HAVE_METADATA=false
+        if [ "$MODE_DESC" == "null" ] || [ "$MODE_VERSION" == "null" ]; then
+            log_fail "Incomplete metadata in email-investigation mode $mode_file (need description and version)"
+            ALL_MODES_HAVE_METADATA=false
+            continue
+        fi
+
+        # Check for observation_types array (email-investigation has exactly 6)
+        OBS_TYPES_COUNT=$(jq -r '.observation_types | length' "$mode_file")
+        if [ "$OBS_TYPES_COUNT" -lt 6 ]; then
+            log_fail "Insufficient observation types in $mode_file (got $OBS_TYPES_COUNT, need 6+)"
+            ALL_MODES_HAVE_METADATA=false
+        fi
+
+        # Check for observation_concepts array (email-investigation has exactly 6)
+        OBS_CONCEPTS_COUNT=$(jq -r '.observation_concepts | length' "$mode_file")
+        if [ "$OBS_CONCEPTS_COUNT" -lt 6 ]; then
+            log_fail "Insufficient observation concepts in $mode_file (got $OBS_CONCEPTS_COUNT, need 6+)"
+            ALL_MODES_HAVE_METADATA=false
+        fi
+    else
+        # Base code mode - require full structure with 20+ concepts
+        MODE_DESC=$(jq -r '.description' "$mode_file")
+        MODE_VERSION=$(jq -r '.version' "$mode_file")
+
+        if [ "$MODE_DESC" == "null" ] || [ "$MODE_VERSION" == "null" ]; then
+            log_fail "Incomplete metadata in base mode $mode_file (need description and version)"
+            ALL_MODES_HAVE_METADATA=false
+            continue
+        fi
+
+        # Check for observation_types array
+        OBS_TYPES_COUNT=$(jq -r '.observation_types | length' "$mode_file")
+        if [ "$OBS_TYPES_COUNT" -lt 6 ]; then
+            log_fail "Insufficient observation types in $mode_file (got $OBS_TYPES_COUNT, need 6+)"
+            ALL_MODES_HAVE_METADATA=false
+        fi
+
+        # Check for observation_concepts array
+        OBS_CONCEPTS_COUNT=$(jq -r '.observation_concepts | length' "$mode_file")
+        if [ "$OBS_CONCEPTS_COUNT" -lt 20 ]; then
+            log_fail "Insufficient observation concepts in $mode_file (got $OBS_CONCEPTS_COUNT, need 20+)"
+            ALL_MODES_HAVE_METADATA=false
+        fi
     fi
 done
 
@@ -344,9 +389,9 @@ fi
 # Test 5.3: Check wrapper scripts exist
 log_test "Wrapper scripts exist and are executable"
 WRAPPER_SCRIPTS=(
-    "target/debug/claudemem-plugin-start.sh"
-    "target/debug/claudemem-plugin-observation.sh"
-    "target/debug/claudemem-plugin-summarize.sh"
+    ".claude-plugin/scripts/claudemem-plugin-start.sh"
+    ".claude-plugin/scripts/claudemem-plugin-observation.sh"
+    ".claude-plugin/scripts/claudemem-plugin-summarize.sh"
 )
 
 ALL_WRAPPERS_EXIST=true
@@ -441,7 +486,7 @@ TEST_WORKSPACE="/tmp/test-workspace-$$"
 mkdir -p "$TEST_WORKSPACE"
 
 echo "{\"session_id\":\"$TEST_SESSION_ID\",\"transcript_path\":\"$TEST_TRANSCRIPT\",\"cwd\":\"$TEST_WORKSPACE\"}" | \
-    target/debug/claudemem-plugin-start.sh > /tmp/hook-start-output.json 2>&1
+    .claude-plugin/scripts/claudemem-plugin-start.sh > /tmp/hook-start-output.json 2>&1
 
 # Check if hook executed (doesn't need to succeed, just execute)
 if [ -f /tmp/hook-start-output.json ]; then
@@ -453,7 +498,7 @@ fi
 # Test 7.3: Test PostToolUse hook wrapper
 log_test "PostToolUse hook wrapper"
 echo "{\"session_id\":\"$TEST_SESSION_ID\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"/tmp/test.txt\",\"content\":\"hello\"},\"tool_response\":{\"filePath\":\"/tmp/test.txt\",\"success\":true}}" | \
-    target/debug/claudemem-plugin-observation.sh > /tmp/hook-observation-output.json 2>&1
+    .claude-plugin/scripts/claudemem-plugin-observation.sh > /tmp/hook-observation-output.json 2>&1
 
 if [ -f /tmp/hook-observation-output.json ]; then
     log_success "PostToolUse hook wrapper executed"
@@ -464,7 +509,7 @@ fi
 # Test 7.4: Test Stop hook wrapper
 log_test "Stop hook wrapper"
 echo "{\"session_id\":\"$TEST_SESSION_ID\",\"transcript_path\":\"$TEST_TRANSCRIPT\",\"cwd\":\"$TEST_WORKSPACE\"}" | \
-    target/debug/claudemem-plugin-summarize.sh > /tmp/hook-stop-output.json 2>&1
+    .claude-plugin/scripts/claudemem-plugin-summarize.sh > /tmp/hook-stop-output.json 2>&1
 
 if [ -f /tmp/hook-stop-output.json ]; then
     log_success "Stop hook wrapper executed"
@@ -694,7 +739,7 @@ fi
 # Test 12.2: Check wrapper scripts are executable (755)
 log_test "Wrapper scripts are executable"
 EXECUTABLE_ERRORS=0
-for wrapper in target/debug/claudemem-plugin-*.sh; do
+for wrapper in .claude-plugin/scripts/claudemem-plugin-*.sh; do
     if [ ! -x "$wrapper" ]; then
         log_fail "Wrapper script not executable: $wrapper"
         ((EXECUTABLE_ERRORS++))

@@ -138,12 +138,12 @@ impl MemStore {
         // Compress
         let _frame = Frame::compress(&data, 3)?;
 
-        // Write to WAL
+        // Write to WAL with actual serialized data
         self.wal.append(
             crate::wal::WalEntryType::Frame {
                 id: memory.id.clone(),
             },
-            vec![],
+            data,
         )?;
         self.wal.append(crate::wal::WalEntryType::Commit, vec![])?;
 
@@ -157,8 +157,25 @@ impl MemStore {
     }
 
     /// Retrieve a memory by ID
-    pub fn get_memory(&self, _id: &str) -> Result<Option<Memory>> {
-        // TODO: Implement retrieval from data segments
+    pub fn get_memory(&self, id: &str) -> Result<Option<Memory>> {
+        // Scan WAL entries to find the memory with matching ID
+        let entries = self.wal.replay()?;
+
+        for entry in entries.iter().rev() {
+            // Only check Frame entries (which contain the actual data)
+            if let crate::wal::WalEntryType::Frame { id: entry_id } = &entry.entry_type {
+                if entry_id == id {
+                    // Found matching entry, deserialize the memory
+                    // Note: data is stored in bincode format
+                    if let Ok(memory) = bincode::deserialize::<Memory>(&entry.data) {
+                        debug!("Retrieved memory: {}", id);
+                        return Ok(Some(memory));
+                    }
+                }
+            }
+        }
+
+        debug!("Memory not found: {}", id);
         Ok(None)
     }
 
@@ -270,9 +287,32 @@ impl MemStore {
     }
 
     /// Get timeline for a session
-    pub fn get_timeline(&self, _session_id: &str) -> Result<Vec<Observation>> {
-        // TODO: Implement timeline retrieval
-        Ok(vec![])
+    pub fn get_timeline(&self, session_id: &str) -> Result<Vec<Observation>> {
+        // Scan WAL entries to find observations for this session
+        let entries = self.wal.replay()?;
+        let mut observations = Vec::new();
+
+        for entry in entries.iter().rev() {
+            // Check Frame entries for observations
+            if let crate::wal::WalEntryType::Frame { id } = &entry.entry_type {
+                // Observation IDs are prefixed with "observation:" or contain session info
+                if id.starts_with("observation:") || id.contains(session_id) {
+                    // Try to deserialize as Observation
+                    if let Ok(obs) = bincode::deserialize::<Observation>(&entry.data) {
+                        if obs.session_id == session_id {
+                            observations.push(obs);
+                        }
+                    }
+                }
+            }
+        }
+
+        debug!(
+            "Retrieved {} observations for session {}",
+            observations.len(),
+            session_id
+        );
+        Ok(observations)
     }
 
     /// Close the store
@@ -324,5 +364,39 @@ mod tests {
 
         let id = store.store_memory(&memory);
         assert!(id.is_ok());
+    }
+
+    #[test]
+    fn test_get_memory_retrieval() {
+        use claudemem_core::MemoryType;
+
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("test.cmem");
+
+        let mut store = MemStore::create(&path).unwrap();
+
+        // Create and store a memory
+        let memory = Memory::new(
+            MemoryType::Pattern,
+            "Test retrieval content".to_string(),
+            vec!["test".to_string(), "retrieval".to_string()],
+        );
+
+        let id = store.store_memory(&memory).unwrap();
+        assert_eq!(id, memory.id);
+
+        // Retrieve it back
+        let retrieved = store.get_memory(&id).unwrap();
+        assert!(retrieved.is_some());
+
+        let retrieved_mem = retrieved.unwrap();
+        assert_eq!(retrieved_mem.id, memory.id);
+        assert_eq!(retrieved_mem.content, memory.content);
+        assert_eq!(retrieved_mem.memory_type, memory.memory_type);
+        assert_eq!(retrieved_mem.tags, memory.tags);
+
+        // Try to get non-existent memory
+        let missing = store.get_memory("non-existent-id").unwrap();
+        assert!(missing.is_none());
     }
 }

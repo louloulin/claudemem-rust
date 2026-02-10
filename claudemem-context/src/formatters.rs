@@ -3,13 +3,18 @@
 /// Formatter types
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FormatterType {
+    /// Plain text output without formatting
     Plain,
+    /// Markdown formatting with syntax support
     Markdown,
+    /// ANSI-colored terminal output
     Color,
+    /// JSON-structured output
     Json,
 }
 
 impl FormatterType {
+    /// Creates a formatter instance for this type
     pub fn create_formatter(&self) -> Box<dyn ContextFormatter> {
         match self {
             FormatterType::Plain => Box::new(PlainFormatter::new()),
@@ -22,14 +27,23 @@ impl FormatterType {
 
 /// Context formatter trait
 pub trait ContextFormatter: Send + Sync {
+    /// Formats a heading with the given level (1-6)
     fn format_heading(&self, text: &str, level: u8) -> String;
+    /// Formats a bullet point item
     fn format_bullet_point(&self, text: &str) -> String;
+    /// Formats a blockquote with > prefixes
     fn format_blockquote(&self, text: &str) -> String;
+    /// Formats a label (key in key-value pair)
     fn format_label(&self, text: &str) -> String;
+    /// Formats a tag or category marker
     fn format_tag(&self, text: &str) -> String;
+    /// Formats a timestamp
     fn format_timestamp(&self, text: &str) -> String;
+    /// Formats a separator line using the given character
     fn format_separator(&self, char: char) -> String;
+    /// Formats text in italic style
     fn format_italic(&self, text: &str) -> String;
+    /// Returns whether this formatter supports metadata
     fn supports_metadata(&self) -> bool {
         true
     }
@@ -45,6 +59,7 @@ impl Default for PlainFormatter {
 }
 
 impl PlainFormatter {
+    /// Creates a new plain text formatter
     pub fn new() -> Self {
         Self
     }
@@ -103,6 +118,7 @@ impl Default for MarkdownFormatter {
 }
 
 impl MarkdownFormatter {
+    /// Creates a new markdown formatter
     pub fn new() -> Self {
         Self
     }
@@ -156,6 +172,7 @@ impl Default for ColorFormatter {
 }
 
 impl ColorFormatter {
+    /// Creates a new ANSI color formatter
     pub fn new() -> Self {
         Self
     }
@@ -214,6 +231,7 @@ impl Default for JsonFormatter {
 }
 
 impl JsonFormatter {
+    /// Creates a new JSON formatter
     pub fn new() -> Self {
         Self
     }

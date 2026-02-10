@@ -10,7 +10,6 @@ mod tests;
 use crate::server::McpServer;
 use crate::server::McpServerConfig;
 use clap::Parser;
-use tracing_subscriber;
 
 /// Claude Memory MCP Server - Model Context Protocol server for Claude Code integration
 #[derive(Parser, Debug)]

@@ -11,6 +11,7 @@ pub struct SummarySection {
 }
 
 impl SummarySection {
+    /// Creates a new summary section with the given content
     pub fn new(content: impl Into<String>) -> Self {
         Self {
             content: content.into(),
@@ -18,6 +19,7 @@ impl SummarySection {
         }
     }
 
+    /// Adds a key point to the summary (builder pattern)
     pub fn with_key_point(mut self, point: impl Into<String>) -> Self {
         self.key_points.push(point.into());
         self

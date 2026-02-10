@@ -106,7 +106,6 @@ impl ContextSection for HeaderSection {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::formatters::FormatterType;
 
     #[test]
     fn test_header_section_creation() {

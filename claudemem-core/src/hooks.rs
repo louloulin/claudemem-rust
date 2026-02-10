@@ -297,7 +297,7 @@ impl HookRegistry {
             .filter(|h| h.hook_type == hook_type)
             .collect();
 
-        hooks.sort_by(|a, b| b.priority.cmp(&a.priority));
+        hooks.sort_by_key(|a| std::cmp::Reverse(a.priority));
         hooks
     }
 
@@ -309,7 +309,7 @@ impl HookRegistry {
             .filter(|h| h.hook_type == hook_type && h.enabled)
             .collect();
 
-        hooks.sort_by(|a, b| b.priority.cmp(&a.priority));
+        hooks.sort_by_key(|a| std::cmp::Reverse(a.priority));
         hooks
     }
 

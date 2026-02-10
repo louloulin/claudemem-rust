@@ -446,7 +446,7 @@ impl SessionManager {
             .collect();
 
         // Sort by start time descending
-        sessions.sort_by(|a, b| b.start_time.cmp(&a.start_time));
+        sessions.sort_by_key(|a| std::cmp::Reverse(a.start_time));
         sessions.truncate(limit);
         sessions
     }

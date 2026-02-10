@@ -16,6 +16,7 @@ pub enum McpError {
     UnknownTool(String),
 
     #[error("Tool execution failed: {0}")]
+    #[expect(dead_code, reason = "Reserved for future tool execution error")]
     ToolExecutionFailed(String),
 
     #[error("Invalid request: {0}")]
@@ -28,6 +29,7 @@ pub enum McpError {
     DaemonError(String),
 
     #[error("Store error: {0}")]
+    #[expect(dead_code, reason = "Reserved for future store error")]
     StoreError(String),
 }
 

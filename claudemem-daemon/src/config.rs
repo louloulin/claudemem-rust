@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// 配置文件结构
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ConfigFile {
     /// 守护进程配置
     pub daemon: DaemonConfigFile,
@@ -62,10 +62,11 @@ pub struct LoggingConfigFile {
 }
 
 /// 日志轮转策略
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum LogRotation {
     /// 每日轮转
+    #[default]
     Daily,
     /// 按大小轮转(MB)
     Size { max_size_mb: u64 },
@@ -73,12 +74,6 @@ pub enum LogRotation {
     Hourly,
     /// 不轮转
     None,
-}
-
-impl Default for LogRotation {
-    fn default() -> Self {
-        Self::Daily
-    }
 }
 
 /// API服务器配置段
@@ -147,16 +142,6 @@ impl Default for LoggingConfigFile {
             prefix: default_log_prefix(),
             level: default_log_level(),
             rotation: LogRotation::default(),
-        }
-    }
-}
-
-impl Default for ConfigFile {
-    fn default() -> Self {
-        Self {
-            daemon: DaemonConfigFile::default(),
-            logging: LoggingConfigFile::default(),
-            api: None,
         }
     }
 }

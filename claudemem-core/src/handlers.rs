@@ -210,6 +210,8 @@ pub struct ContextBuilderHandler {
     /// Hook registry for lifecycle events
     hooks: Arc<HookRegistry>,
     /// Event bus for publishing events
+    /// Reserved for future event publishing functionality
+    #[expect(dead_code, reason = "Reserved for v0.2.0 event publishing")]
     event_bus: Arc<EventBus>,
 }
 

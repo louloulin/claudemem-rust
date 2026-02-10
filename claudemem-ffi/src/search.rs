@@ -131,7 +131,7 @@ pub async fn get_timeline(session_id: String) -> napi::Result<Vec<TimelineEntry>
         Ok(obs_store
             .get_timeline_by_session(&session_id)
             .into_iter()
-            .map(|o| o.clone())
+            .cloned()
             .collect::<Vec<_>>())
     })
     .await?;
