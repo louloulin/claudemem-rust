@@ -1,1 +1,1 @@
-全面对比整个代码和../claudemem 分析存在的差距，继续实现rust版本的claudemem，真实现caludemen的claude code plugin方案方式，搜索相关的claude code的plugin资料
+全面对比整个代码和../claudemem 分析存在的差距，继续实现rust版本的claudemem，真实现caludemen的claude code plugin方案方式，搜索相关的claude code的plugin资料，使用中文说明，真实集成claude code验证
