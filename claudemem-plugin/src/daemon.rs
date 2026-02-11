@@ -156,3 +156,40 @@ pub struct SummaryResponse {
     pub id: String,
     pub observations_count: Option<usize>,
 }
+
+/// Get session response
+#[derive(Debug, Deserialize)]
+pub struct GetSessionResponse {
+    pub id: String,
+    pub project: String,
+    pub status: String,
+}
+
+/// Get observations response
+#[derive(Debug, Deserialize)]
+pub struct GetObservationsResponse {
+    pub observations: Vec<serde_json::Value>,
+}
+
+/// Get latest summary response
+#[derive(Debug, Deserialize)]
+pub struct GetLatestSummaryResponse {
+    pub summary: Option<serde_json::Value>,
+}
+
+/// Search response
+#[derive(Debug, Deserialize)]
+pub struct SearchResponse {
+    pub results: Vec<SearchResult>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SearchResult {
+    pub id: String,
+    pub content: String,
+    pub session_id: String,
+    #[serde(rename = "observation_type")]
+    pub observation_type: String,
+    #[serde(rename = "created_at")]
+    pub created_at: String,
+}
