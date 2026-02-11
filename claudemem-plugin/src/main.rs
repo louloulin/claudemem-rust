@@ -6,9 +6,11 @@ mod observation;
 mod setup;
 mod start;
 mod summarize;
+mod user_prompt_submit;
 
 use clap::{Parser, Subcommand};
 use error::{PluginError, PluginResult};
+use std::io::{self, Read};
 
 #[derive(Parser)]
 #[command(name = "claudemem-plugin")]
@@ -37,6 +39,29 @@ enum Commands {
         /// Workspace directory
         #[arg(long)]
         workspace: String,
+    },
+
+    /// Handle user prompt submission (inject context)
+    UserPromptSubmit {
+        /// Session ID
+        #[arg(long)]
+        session_id: String,
+
+        /// Project identifier (optional)
+        #[arg(long)]
+        project: Option<String>,
+
+        /// User's prompt text (read from stdin if not provided)
+        #[arg(long)]
+        user_prompt: Option<String>,
+
+        /// Additional context (JSON string, optional)
+        #[arg(long)]
+        context: Option<String>,
+
+        /// Timestamp (ISO 8601, optional)
+        #[arg(long)]
+        timestamp: Option<String>,
     },
 
     /// Record an observation from tool use
@@ -91,6 +116,41 @@ async fn main() {
             workspace,
         } => {
             let response = start::execute_start(session_id, session_file, workspace).await;
+            match response {
+                Ok(r) => {
+                    println!("{}", serde_json::to_string(&r).unwrap());
+                    Ok(())
+                }
+                Err(e) => Err(e),
+            }
+        }
+
+        Commands::UserPromptSubmit {
+            session_id,
+            project,
+            user_prompt,
+            context,
+            timestamp,
+        } => {
+            // Read user prompt from stdin if not provided as argument
+            let user_prompt = match user_prompt {
+                Some(p) => p,
+                None => {
+                    let mut buffer = String::new();
+                    io::stdin().read_to_string(&mut buffer)?;
+                    buffer.trim().to_string()
+                }
+            };
+
+            let input = user_prompt_submit::UserPromptInput {
+                session_id,
+                project,
+                user_prompt,
+                context,
+                timestamp,
+            };
+
+            let response = user_prompt_submit::execute_user_prompt_submit(input).await;
             match response {
                 Ok(r) => {
                     println!("{}", serde_json::to_string(&r).unwrap());
