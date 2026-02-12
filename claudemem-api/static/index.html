@@ -22,6 +22,7 @@
             <button class="tab-button active" data-tab="sessions">Sessions</button>
             <button class="tab-button" data-tab="search">Search</button>
             <button class="tab-button" data-tab="stats">Statistics</button>
+            <button class="tab-button" data-tab="settings">Settings</button>
         </div>
 
         <!-- Sessions Tab -->
@@ -79,6 +80,74 @@
                 </div>
             </div>
         </div>
+
+        <!-- Settings Tab -->
+        <div id="settings-tab" class="tab-content hidden">
+            <div class="settings-container">
+                <h2>Settings</h2>
+
+                <!-- API Settings -->
+                <div class="settings-section">
+                    <h3>API Configuration</h3>
+                    <div class="form-group">
+                        <label for="setting-api-url">API Base URL</label>
+                        <input type="url" id="setting-api-url" value="http://localhost:3000" placeholder="http://localhost:3000">
+                    </div>
+                    <div class="form-group">
+                        <label for="setting-api-key">API Key (optional)</label>
+                        <input type="password" id="setting-api-key" placeholder="Enter API key">
+                    </div>
+                </div>
+
+                <!-- AI Provider Settings -->
+                <div class="settings-section">
+                    <h3>AI Provider</h3>
+                    <div class="form-group">
+                        <label for="setting-provider">Default Provider</label>
+                        <select id="setting-provider">
+                            <option value="claude">Claude (Anthropic)</option>
+                            <option value="gemini">Gemini (Google)</option>
+                            <option value="openrouter">OpenRouter</option>
+                            <option value="auto">Auto (Best Available)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="setting-model">Default Model</label>
+                        <input type="text" id="setting-model" placeholder="e.g., claude-3-opus-20240229">
+                    </div>
+                </div>
+
+                <!-- Display Settings -->
+                <div class="settings-section">
+                    <h3>Display</h3>
+                    <div class="form-group">
+                        <label for="setting-theme">Theme</label>
+                        <select id="setting-theme">
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                            <option value="auto">Auto (System)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="setting-page-size">Page Size</label>
+                        <select id="setting-page-size">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="settings-actions">
+                    <button id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+                    <button id="btn-reset-settings" class="btn btn-secondary">Reset to Defaults</button>
+                    <button id="btn-export-settings" class="btn btn-secondary">Export Settings</button>
+                    <button id="btn-import-settings" class="btn btn-secondary">Import Settings</button>
+                </div>
+            </div>
+        </div>
     </main>
 
     <!-- New Session Modal -->
@@ -103,5 +172,6 @@
     </div>
 
     <script src="/static/app.js"></script>
+    <script src="/static/settings.js"></script>
 </body>
 </html>
