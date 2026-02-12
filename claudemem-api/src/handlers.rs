@@ -1,15 +1,22 @@
 //! API request/response handlers - simplified for compilation
 
 use super::error::{ApiError, ApiResult};
+use super::events::{format_sse_event, Event};
 use super::state::AppState;
 use axum::{
     extract::{Path, Query, State},
-    response::IntoResponse,
+    response::{
+        sse::{Event as SseEvent, Sse},
+        IntoResponse,
+    },
     Json,
 };
 use claudemem_core::{Observation, ObservationType, Session};
+use futures::stream::Stream;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::convert::Infallible;
+use tokio_stream::StreamExt as _;
 use uuid::Uuid;
 use validator::Validate;
 
@@ -364,6 +371,14 @@ pub async fn create_observation(
         let _ = store.store_observation(observation);
     }
 
+    // Broadcast event
+    state.events.broadcast(Event::ObservationCreated {
+        id: id.clone(),
+        session_id: req.session_id.clone(),
+        observation_type: req.observation_type.clone(),
+        timestamp: req.timestamp.clone(),
+    });
+
     Ok(Json(CreateObservationResponse { id }))
 }
 
@@ -544,6 +559,12 @@ pub async fn create_session(
         let _ = store.store_session(session.clone());
     }
 
+    // Broadcast event
+    state.events.broadcast(Event::SessionStarted {
+        id: id.clone(),
+        project: req.project.clone(),
+    });
+
     // Store in SessionsStore - need to create StoredSession
     // For now, just return the ID
     Ok(Json(CreateSessionResponse { id }))
@@ -642,6 +663,9 @@ pub async fn end_session(
     sessions
         .end_session(&id)
         .map_err(|e| ApiError::Internal(format!("Failed to end session: {}", e)))?;
+
+    // Broadcast event
+    state.events.broadcast(Event::SessionEnded { id: id.clone() });
 
     Ok(Json(EndSessionResponse { id, ended: true }))
 }
@@ -776,6 +800,29 @@ pub async fn get_summary(
         "Summary {} - summaries are not yet persisted",
         id
     )))
+}
+
+/// SSE endpoint for real-time event streaming
+pub async fn sse_events(State(state): State<AppState>) -> Sse<impl Stream<Item = Result<SseEvent, Infallible>>> {
+    tracing::info!("New SSE client connected");
+
+    let receiver = state.events.subscribe();
+
+    // Create a stream from the broadcast receiver
+    let stream = tokio_stream::wrappers::BroadcastStream::new(receiver).filter_map(|result| {
+        match result {
+            Ok(event) => {
+                let sse_data = format_sse_event(&event);
+                Some(Ok(SseEvent::default().data(sse_data)))
+            }
+            Err(e) => {
+                tracing::warn!("SSE stream error: {}", e);
+                None
+            }
+        }
+    });
+
+    Sse::new(stream)
 }
 
 // Tests

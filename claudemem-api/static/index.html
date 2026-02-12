@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClaudeMem - Memory Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h1>🧠 ClaudeMem</h1>
+        </div>
+        <div class="nav-status">
+            <span id="connection-status" class="status-indicator disconnected">● Disconnected</span>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-button active" data-tab="sessions">Sessions</button>
+            <button class="tab-button" data-tab="search">Search</button>
+            <button class="tab-button" data-tab="stats">Statistics</button>
+        </div>
+
+        <!-- Sessions Tab -->
+        <div id="sessions-tab" class="tab-content active">
+            <div class="toolbar">
+                <button id="refresh-sessions" class="btn btn-primary">Refresh</button>
+                <button id="new-session" class="btn btn-success">New Session</button>
+            </div>
+            <div id="sessions-list" class="sessions-list">
+                <!-- Sessions will be loaded here -->
+                <div class="loading">Loading sessions...</div>
+            </div>
+        </div>
+
+        <!-- Session Detail / Timeline View -->
+        <div id="timeline-view" class="timeline-view hidden">
+            <div class="toolbar">
+                <button id="back-to-sessions" class="btn btn-secondary">← Back to Sessions</button>
+                <h2 id="session-title">Session Timeline</h2>
+            </div>
+            <div id="timeline-content" class="timeline-content">
+                <!-- Timeline entries will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Search Tab -->
+        <div id="search-tab" class="tab-content hidden">
+            <div class="search-form">
+                <input type="text" id="search-query" placeholder="Search memories..." class="search-input">
+                <button id="search-button" class="btn btn-primary">Search</button>
+            </div>
+            <div id="search-results" class="search-results">
+                <!-- Search results will be displayed here -->
+            </div>
+        </div>
+
+        <!-- Stats Tab -->
+        <div id="stats-tab" class="tab-content hidden">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Total Sessions</h3>
+                    <p id="stat-sessions" class="stat-number">-</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Observations</h3>
+                    <p id="stat-observations" class="stat-number">-</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Daemon Status</h3>
+                    <p id="stat-daemon" class="stat-status">-</p>
+                </div>
+                <div class="stat-card">
+                    <h3>API Version</h3>
+                    <p id="stat-version" class="stat-text">-</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- New Session Modal -->
+    <div id="new-session-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2>Create New Session</h2>
+            <form id="new-session-form">
+                <div class="form-group">
+                    <label for="session-project">Project Name:</label>
+                    <input type="text" id="session-project" name="project" required>
+                </div>
+                <div class="form-group">
+                    <label for="session-prompt">Initial Prompt:</label>
+                    <textarea id="session-prompt" name="user_prompt" rows="4" required></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" id="cancel-session" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-success">Create Session</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

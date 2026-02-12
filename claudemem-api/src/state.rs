@@ -1,5 +1,6 @@
 //! Application state
 
+use crate::events::EventBroadcaster;
 use claudemem_store::{MemStore, ObservationsStore, SessionsStore};
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -13,6 +14,8 @@ pub struct AppState {
     pub observations: Arc<RwLock<ObservationsStore>>,
     /// Sessions store
     pub sessions: Arc<RwLock<SessionsStore>>,
+    /// Event broadcaster for SSE
+    pub events: EventBroadcaster,
 }
 
 impl AppState {
@@ -21,11 +24,13 @@ impl AppState {
         let store = MemStore::create("./claudemem.cmem")?;
         let observations = ObservationsStore::new();
         let sessions = SessionsStore::new();
+        let events = EventBroadcaster::new();
 
         Ok(Self {
             store: Arc::new(RwLock::new(store)),
             observations: Arc::new(RwLock::new(observations)),
             sessions: Arc::new(RwLock::new(sessions)),
+            events,
         })
     }
 
@@ -34,11 +39,13 @@ impl AppState {
         let store = MemStore::create(&path)?;
         let observations = ObservationsStore::new();
         let sessions = SessionsStore::new();
+        let events = EventBroadcaster::new();
 
         Ok(Self {
             store: Arc::new(RwLock::new(store)),
             observations: Arc::new(RwLock::new(observations)),
             sessions: Arc::new(RwLock::new(sessions)),
+            events,
         })
     }
 
@@ -47,6 +54,7 @@ impl AppState {
         let store = MemStore::open(&path)?;
         let observations = ObservationsStore::new();
         let sessions = SessionsStore::new();
+        let events = EventBroadcaster::new();
 
         // TODO: Load observations and sessions from MemStore
 
@@ -54,6 +62,7 @@ impl AppState {
             store: Arc::new(RwLock::new(store)),
             observations: Arc::new(RwLock::new(observations)),
             sessions: Arc::new(RwLock::new(sessions)),
+            events,
         })
     }
 }
@@ -68,6 +77,7 @@ impl Default for AppState {
             )),
             observations: Arc::new(RwLock::new(ObservationsStore::new())),
             sessions: Arc::new(RwLock::new(SessionsStore::new())),
+            events: EventBroadcaster::new(),
         }
     }
 }

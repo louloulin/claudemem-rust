@@ -5,6 +5,7 @@ use axum::{
     routing::{get, post},
     Router,
 };
+use tower_http::services::ServeDir;
 
 /// Create the API router
 pub fn create_router(state: AppState) -> Router {
@@ -41,6 +42,10 @@ pub fn create_router(state: AppState) -> Router {
         // Summaries
         .route("/api/summaries", post(handlers::create_summary))
         .route("/api/summaries/:id", get(handlers::get_summary))
+        // Server-Sent Events
+        .route("/api/events", get(handlers::sse_events))
+        // Static files for Web UI
+        .fallback_service(ServeDir::new("static"))
         // Middleware
         .layer(axum::middleware::from_fn(middleware::logging_middleware))
         .layer(tower_http::cors::CorsLayer::permissive())

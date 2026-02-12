@@ -11,6 +11,7 @@ pub mod memory;
 pub mod observation;
 pub mod parsers;
 pub mod session;
+pub mod session_id;
 pub mod storage;
 pub mod summary;
 
@@ -29,6 +30,9 @@ pub use parsers::{
     Transcript, TranscriptError, TranscriptEvent, TranscriptMetadata, TranscriptParser,
 };
 pub use session::{Session, SessionId};
+pub use session_id::{
+    ExternalIdInfo, SessionIdError, SessionIdManager, UnifiedSessionId,
+};
 pub use storage::{
     ObservationStore, SearchBackend, SearchResult, SearchResultType, SessionStore, Storage,
     StorageError, StorageResult, SummaryStore, TimelineQuery,
