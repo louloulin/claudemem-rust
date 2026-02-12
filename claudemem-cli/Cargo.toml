@@ -20,6 +20,10 @@ uuid = { workspace = true }
 tokio = { workspace = true }
 clap = { workspace = true }
 
+# Bug report dependencies
+hostname = "0.4"
+dirs = "5.0"
+
 # Core types
 claudemem-core = { path = "../claudemem-core" }
 claudemem-store = { path = "../claudemem-store" }
