@@ -11,6 +11,7 @@ pub mod memory;
 pub mod observation;
 pub mod observation_capture;
 pub mod parsers;
+pub mod providers;
 pub mod session;
 pub mod session_id;
 pub mod storage;
@@ -37,6 +38,11 @@ pub use parsers::{
 pub use session::{Session, SessionId};
 pub use session_id::{
     ExternalIdInfo, SessionIdError, SessionIdManager, UnifiedSessionId,
+};
+pub use providers::{
+    AIProvider, ChatMessage, ChatRequest, ChatResponse, FinishReason,
+    MessageRole, ProviderConfig, ProviderError, ProviderManager, ProviderType,
+    TokenUsage, ClaudeProvider, GeminiProvider, OpenRouterProvider,
 };
 pub use storage::{
     ObservationStore, SearchBackend, SearchResult, SearchResultType, SessionStore, Storage,
