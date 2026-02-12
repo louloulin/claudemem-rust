@@ -9,6 +9,7 @@ pub mod handlers;
 pub mod hooks;
 pub mod memory;
 pub mod observation;
+pub mod observation_capture;
 pub mod parsers;
 pub mod session;
 pub mod session_id;
@@ -26,6 +27,10 @@ pub use handlers::{
 pub use hooks::{Hook, HookContext, HookError, HookRegistry, HookResponse, HookType, Result};
 pub use memory::{Memory, MemoryType};
 pub use observation::{Observation, ObservationId, ObservationType};
+pub use observation_capture::{
+    ObservationBuilder, ObservationContext, ObservationFactory, PerformanceMetrics,
+    TokenCount, TimingInfo, ToolCall, ToolResult, ToolStatus,
+};
 pub use parsers::{
     Transcript, TranscriptError, TranscriptEvent, TranscriptMetadata, TranscriptParser,
 };
